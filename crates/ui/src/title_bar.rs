@@ -13,10 +13,9 @@ use gpui::{
 use smallvec::SmallVec;
 
 pub const TITLE_BAR_HEIGHT: Pixels = px(34.);
-#[cfg(target_os = "macos")]
-const TITLE_BAR_LEFT_PADDING: Pixels = px(80.);
-#[cfg(not(target_os = "macos"))]
 const TITLE_BAR_LEFT_PADDING: Pixels = px(12.);
+#[cfg(target_os = "macos")]
+const TRAFFIC_LIGHTS_PADDING: Pixels = px(80.);
 
 fn default_title_bar_background(title_bar: Hsla, background: Hsla) -> Background {
     let title_bar_rgb = title_bar.to_rgb();
@@ -324,6 +323,16 @@ impl RenderOnce for TitleBar {
 
         let state = window.use_state(cx, |_, _| TitleBarState { should_move: false });
 
+        // macOS hides the traffic lights in fullscreen, so nothing to clear there.
+        #[cfg(target_os = "macos")]
+        let left_padding = if window.is_fullscreen() {
+            TITLE_BAR_LEFT_PADDING
+        } else {
+            TRAFFIC_LIGHTS_PADDING
+        };
+        #[cfg(not(target_os = "macos"))]
+        let left_padding = TITLE_BAR_LEFT_PADDING;
+
         div().flex_shrink_0().child(
             div()
                 .id("title-bar")
@@ -332,7 +341,7 @@ impl RenderOnce for TitleBar {
                 .items_center()
                 .justify_between()
                 .h(TITLE_BAR_HEIGHT)
-                .pl(TITLE_BAR_LEFT_PADDING)
+                .pl(left_padding)
                 .border_b_1()
                 .border_color(cx.theme().title_bar_border)
                 .bg(default_title_bar_background(
@@ -375,9 +384,9 @@ impl RenderOnce for TitleBar {
                         .flex_shrink_0()
                         .flex_1()
                         .when(!is_web, |this| {
-                            this.window_control_area(WindowControlArea::Drag)
-                                .when(window.is_fullscreen(), |this| this.pl_3())
-                                .when(is_linux && is_client_decorated, |this| {
+                            this.window_control_area(WindowControlArea::Drag).when(
+                                is_linux && is_client_decorated,
+                                |this| {
                                     this.child(
                                         div()
                                             .top_0()
@@ -392,7 +401,8 @@ impl RenderOnce for TitleBar {
                                                 },
                                             ),
                                     )
-                                })
+                                },
+                            )
                         })
                         .children(self.children),
                 )
