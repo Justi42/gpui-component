@@ -6568,7 +6568,7 @@ mod tests {
     #[gpui::test]
     fn test_set_value_waits_for_the_first_layout(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (state, cx) = cx.add_window_view(|window, cx| {
+        let (state, cx) = &mut cx.add_window_view(|window, cx| {
             let mut state = crate::input::InputState::new(window, cx);
             state.set_value("hello", window, cx);
             // Made outside drawing, the state only has a placeholder font to shape with.
@@ -6585,7 +6585,7 @@ mod tests {
     #[gpui::test]
     fn accessibility_actions_recheck_live_editability(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (state, cx) = cx.add_window_view(|window, cx| {
+        let (state, cx) = &mut cx.add_window_view(|window, cx| {
             crate::input::InputState::new(window, cx).default_value("initial")
         });
         let changes = Rc::new(Cell::new(0));
@@ -6656,7 +6656,7 @@ mod tests {
     fn accessibility_projects_the_expanded_state(cx: &mut TestAppContext) {
         cx.update(crate::init);
         let (state, cx) =
-            cx.add_window_view(|window, cx| crate::input::InputState::new(window, cx));
+            &mut cx.add_window_view(|window, cx| crate::input::InputState::new(window, cx));
         for expanded in [Some(true), Some(false), None] {
             cx.update(|window, cx| {
                 state.update(cx, |state, cx| {
@@ -6681,7 +6681,7 @@ mod tests {
     #[gpui::test]
     fn accessibility_set_value_preserves_exact_editor_text(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (editor, cx) = cx.add_window_view(|window, cx| {
+        let (editor, cx) = &mut cx.add_window_view(|window, cx| {
             crate::input::EditorState::new(window, cx).language("rust")
         });
         let action = gpui::accesskit::ActionData::Value("(".into());
@@ -6696,7 +6696,7 @@ mod tests {
     #[gpui::test]
     fn accessibility_set_value_cannot_replace_a_bounded_document(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (editor, cx) = cx.add_window_view(|window, cx| {
+        let (editor, cx) = &mut cx.add_window_view(|window, cx| {
             crate::input::EditorState::new(window, cx).default_value(
                 "x".repeat(super::super::a11y_text::FULL_ACCESSIBILITY_TEXT_LIMIT + 1),
             )
@@ -6972,7 +6972,7 @@ mod tests {
 
         cx.update(crate::init);
         let (undos, redos) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
-        let (parent, cx) = cx.add_window_view(|window, cx| UndoParent {
+        let (parent, cx) = &mut cx.add_window_view(|window, cx| UndoParent {
             input: cx.new(|cx| crate::input::InputState::new(window, cx)),
             undos: undos.clone(),
             redos: redos.clone(),
@@ -7857,7 +7857,7 @@ mod tests {
     }
 
     use crate::theme::Theme;
-    use gpui::{TestAppContext, VisualTestContext, size};
+    use gpui::{TestAppContext, TestForegroundExecutorExt as _, VisualTestContext, size};
 
     use crate::input::{EditorMode, EditorState, InputMode, LanguageConfig, TabSize, TextareaMode};
 
@@ -8017,8 +8017,7 @@ mod tests {
 
         swipe(&view, &mut cx, 0., Ended);
         for _ in 0..120 {
-            cx.executor()
-                .advance_clock(std::time::Duration::from_millis(16));
+            cx.advance_clock(std::time::Duration::from_millis(16));
             cx.update(|window, cx| window.draw(cx).clear(cx));
         }
         view.input.read_with(&cx, |state, _| {
@@ -8129,8 +8128,7 @@ mod tests {
             });
         });
         for _ in 0..120 {
-            cx.executor()
-                .advance_clock(std::time::Duration::from_millis(16));
+            cx.advance_clock(std::time::Duration::from_millis(16));
             cx.update(|window, cx| window.draw(cx).clear(cx));
         }
         assert_eq!(
@@ -8173,8 +8171,7 @@ mod tests {
         let (end, stretch) = swipe_past_the_end(&view, &mut cx);
         assert!(stretch < 0.);
         swipe(&view, &mut cx, 0., gpui::TouchPhase::Ended);
-        cx.executor()
-            .advance_clock(std::time::Duration::from_millis(16));
+        cx.advance_clock(std::time::Duration::from_millis(16));
         cx.update(|window, cx| {
             window.draw(cx).clear(cx);
             view.input.update(cx, |state, cx| {
@@ -8320,7 +8317,7 @@ mod tests {
             input = Some(state.clone());
             Panel(state)
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let input = input.unwrap();
         let wrap_width = |cx: &mut TestAppContext| {
             input.read_with(cx, |state, _| state.display_map.wrap_width())
@@ -8340,7 +8337,7 @@ mod tests {
             predicted < three_digits,
             "a fourth digit must narrow the text"
         );
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(
             wrap_width(cx),
             Some(predicted),
@@ -8443,7 +8440,7 @@ mod tests {
                 observed: observed.clone(),
             }))
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let input = input.unwrap();
         let before = input.read_with(cx, |state, _| state.cursor_layout());
         // The caret geometry only exists once the input has painted, and a
@@ -8451,15 +8448,16 @@ mod tests {
         // for another frame, so the consumer reads the geometry on the next
         // invalidation rather than during the paint that produced it.
         input.update(cx, |_, cx| cx.notify());
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(observed.get(), before);
         window
             .update(cx, |_, _, cx| {
                 input.update(cx, |state, cx| state.select_to_with_affinity(3, false, cx));
             })
             .unwrap();
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         window.update(cx, |_, _, cx| cx.notify()).unwrap();
+        cx.run_frame();
         let after = input.read_with(cx, |state, _| state.cursor_layout());
         assert_ne!(after, before, "the caret must actually move");
         assert_eq!(
@@ -8578,13 +8576,13 @@ mod tests {
             gpui::EmptyView
         });
         let input = input.unwrap();
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let notifications = Rc::new(Cell::new(0));
         let count = notifications.clone();
         let _subscription =
             cx.update(|cx| cx.observe(&input, move |_, _| count.set(count.get() + 1)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         // Seeding a form is a write, so it notifies once. The input is not
         // focused and draws no caret, so nothing may notify after that.
@@ -8593,12 +8591,11 @@ mod tests {
                 input.update(cx, |state, cx| state.set_value("seeded", window, cx));
             })
             .unwrap();
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let settled = notifications.get();
 
-        cx.executor()
-            .advance_clock(std::time::Duration::from_secs(3));
-        cx.run_until_parked();
+        cx.advance_clock(std::time::Duration::from_secs(3));
+        cx.run_until_parked_with_frame();
 
         assert_eq!(
             notifications.get(),
@@ -8643,11 +8640,12 @@ mod tests {
                 renders: renders.clone(),
             }))
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let before = renders.get();
         assert!(before > 0);
         for _ in 0..60 {
             window.update(cx, |_, _, cx| cx.notify()).unwrap();
+            cx.run_frame();
         }
         assert_eq!(
             renders.get(),
@@ -8661,20 +8659,26 @@ mod tests {
                 input.update(cx, |state, cx| state.set_value("changed", window, cx));
             })
             .unwrap();
+        cx.run_frame();
         assert!(
             renders.get() > before,
             "text changes must invalidate the parent"
         );
         // The first paint reports the changed text extent to layout consumers.
         window.update(cx, |_, _, cx| cx.notify()).unwrap();
+        cx.run_frame();
         let before = renders.get();
         for _ in 0..60 {
             window.update(cx, |_, _, cx| cx.notify()).unwrap();
+            cx.run_frame();
         }
         assert_eq!(renders.get(), before, "the edited input must settle again");
 
-        cx.simulate_window_resize(window.into(), size(px(240.), px(100.)));
-        cx.run_until_parked();
+        cx.platform()
+            .window(window.into())
+            .expect("open window")
+            .simulate_resize(size(px(240.), px(100.)));
+        cx.run_until_parked_with_frame();
         assert!(renders.get() > before, "resizing must invalidate layout");
     }
 
@@ -8931,7 +8935,7 @@ mod tests {
                 state.set_selection(end, end);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         // The user scrolled back to the top to read the pasted text.
         cx.update(|_, cx| {
@@ -8940,14 +8944,14 @@ mod tests {
                 cx.notify();
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         cx.update(|window, cx| {
             input.update(cx, |state, cx| {
                 state.replace_text_in_range(None, "X", window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         cx.update(|_, cx| {
             input.read_with(cx, |state, _| {
@@ -8988,17 +8992,17 @@ mod tests {
         cx.update(|window, cx| {
             input.update(cx, |state, cx| state.set_value(text, window, cx));
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|_, cx| input.read_with(cx, |state, _| assert_eq!(state.mode.rows(), 8)));
 
         // A larger maximum keeps all eight rows.
         cx.update(|_, cx| input.update(cx, |state, cx| state.set_auto_grow(1, 12, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|_, cx| input.read_with(cx, |state, _| assert_eq!(state.mode.rows(), 8)));
 
         // A smaller maximum caps them.
         cx.update(|_, cx| input.update(cx, |state, cx| state.set_auto_grow(1, 4, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|_, cx| input.read_with(cx, |state, _| assert_eq!(state.mode.rows(), 4)));
     }
 
@@ -9025,7 +9029,7 @@ mod tests {
                 state.set_value(text, window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         // Sanity: paint populated `scroll_size` and `input_bounds` — without
         // these, `safe_y_min` below collapses to 0 and the assertion is vacuous.
@@ -9110,7 +9114,7 @@ mod tests {
                 }
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|_, cx| {
             input.update(cx, |state, cx| {
                 let line_height = state.last_layout.as_ref().unwrap().line_height;
@@ -9118,7 +9122,7 @@ mod tests {
                 state.set_scroll_offset(point(px(0.), y), cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         input.read_with(&cx, |state, _| {
             let visible = state.visible_row_range().unwrap();
             if previous {
@@ -9138,7 +9142,7 @@ mod tests {
                 assert_eq!(state.search_session.matcher.label(), "2/3");
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         input.read_with(&cx, |state, _| {
             assert!(state.visible_row_range().unwrap().contains(&60));
             let line_height = state.last_layout.as_ref().unwrap().line_height;
@@ -9204,12 +9208,12 @@ mod tests {
         cx.update(|window, cx| {
             editor.update(cx, |state, cx| state.focus(window, cx));
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         #[cfg(target_os = "macos")]
         cx.simulate_keystrokes("cmd-f");
         #[cfg(not(target_os = "macos"))]
         cx.simulate_keystrokes("ctrl-f");
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         (editor, search_requests)
     }
 
@@ -9244,7 +9248,7 @@ mod tests {
                 state.set_search_query("foo", true, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         input.read_with(&cx, |state, _| {
             let session = state.search_session();
             assert!(session.is_active());
@@ -9300,13 +9304,13 @@ mod tests {
                 state.set_search_query("match", true, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|_, cx| {
             input.update(cx, |state, cx| {
                 state.next_search_match(cx).unwrap();
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         input.read_with(&cx, |state, _| {
             let range = state.search_session.matcher.matched_ranges()[1].clone();
             let layout = state.last_layout.as_ref().unwrap();
@@ -9367,7 +9371,7 @@ mod tests {
                 state.replace_text_in_range(None, "12。5", window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|_, cx| {
             input.read_with(cx, |state, _| {
                 assert_eq!(state.value(), "12.5");
@@ -9382,7 +9386,7 @@ mod tests {
                 state.replace_text_in_range(None, "abc", window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|_, cx| {
             input.read_with(cx, |state, _| {
                 assert_eq!(state.value(), "12.5");
@@ -9397,7 +9401,7 @@ mod tests {
                 state.replace_text_in_range(Some(range), "。", window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|_, cx| {
             input.read_with(cx, |state, _| {
                 assert_eq!(state.value(), ".");
@@ -9418,7 +9422,7 @@ mod tests {
                 state.replace_text_in_range(None, "2024年12月", window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|_, cx| {
             input.read_with(cx, |state, _| {
                 assert_eq!(state.value(), "2024年12月");
@@ -9442,7 +9446,7 @@ mod tests {
                 state.replace_text_in_range(None, "1234", window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|_, cx| {
             input.read_with(cx, |state, _| {
                 assert_eq!(state.value(), "1,234");
@@ -10765,7 +10769,7 @@ mod tests {
 
         // After a paint, the steady-state view stays at the start (x == 0) even
         // though the caret is at the far end.
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|_, cx| {
             input.read_with(cx, |state, _| {
                 assert!(
@@ -10822,7 +10826,7 @@ mod tests {
 
         // After a paint, the steady-state view stays at the start (x == 0)
         // even though the caret is at the far end.
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|_, cx| {
             input.read_with(cx, |state, _| {
                 assert!(
@@ -10845,14 +10849,14 @@ mod tests {
         let input_view = InputView::build(cx, |state| state);
         let mut cx = VisualTestContext::from_window(input_view.window_handle.into(), cx);
         let input = input_view.input;
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let value = format!("https://example.com/v1/users?{}", "x=1&".repeat(120));
         cx.update(|window, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(value.clone()));
             input.update(cx, |state, cx| state.paste(&Paste, window, cx));
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         cx.update(|_, cx| {
             input.read_with(cx, |state, _| {
@@ -10916,7 +10920,7 @@ mod tests {
             }
         });
 
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
     }
 
     /// A number field keeps dropping pasted line breaks: a space is not a
@@ -10941,7 +10945,7 @@ mod tests {
             });
         });
 
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
     }
 
     /// Tab is bound to `IndentInline`, which a single-line input propagates.
@@ -10956,7 +10960,7 @@ mod tests {
         cx.update(|window, cx| {
             input.update(cx, |state, cx| state.focus(window, cx));
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         cx.simulate_input("a");
         cx.simulate_keystrokes("tab");
@@ -10996,7 +11000,7 @@ mod tests {
             });
         });
 
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
     }
 
     /// `replace_all` on a multi-line (non-code-editor) input clears the
@@ -11833,7 +11837,7 @@ mod tests {
                 assert!(state.marked_text_range(window, cx).is_some());
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         notify_count.set(0);
         change_count.set(0);
 
@@ -11843,7 +11847,7 @@ mod tests {
                 assert!(state.marked_text_range(window, cx).is_none());
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(notify_count.get(), 1);
         assert_eq!(change_count.get(), 0);
 
@@ -11853,7 +11857,7 @@ mod tests {
                 state.unmark_text(window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(notify_count.get(), 1);
 
         // Case 2: marked text changed the content; unmark_text emits Change and notifies.
@@ -11863,7 +11867,7 @@ mod tests {
                 assert!(state.marked_text_range(window, cx).is_some());
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         notify_count.set(0);
         change_count.set(0);
 
@@ -11873,7 +11877,7 @@ mod tests {
                 assert!(state.marked_text_range(window, cx).is_none());
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(notify_count.get(), 1);
         assert_eq!(change_count.get(), 1);
     }
@@ -11907,7 +11911,7 @@ mod tests {
                 assert!(state.marked_text_range(window, cx).is_some());
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         changes.set(0);
 
         // Focus moves away, for example to a button or another field.
@@ -12856,6 +12860,7 @@ mod tests {
                 cx.notify();
             });
         });
+        cx.run_frame();
     }
 
     /// Assert the text and cursor positions match a spec.
@@ -12941,7 +12946,7 @@ mod tests {
         cx.deactivate_window();
         crate::input::lsp::set_test_current_modifiers(Some(held));
         cx.simulate_mouse_move(alpha, None, gpui::Modifiers::default());
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         view.input.read_with(&cx, |state, _| {
             assert!(state.extras.hover_definition.is_same(1));
         });
@@ -12952,7 +12957,7 @@ mod tests {
         // Releasing Cmd while another app is active removes the link on the next move.
         crate::input::lsp::set_test_current_modifiers(Some(gpui::Modifiers::default()));
         cx.simulate_mouse_move(beta, None, gpui::Modifiers::default());
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         view.input.read_with(&cx, |state, _| {
             assert!(state.extras.hover_definition.is_empty());
         });
@@ -13001,7 +13006,7 @@ mod tests {
                 state.focus(window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let mut answer_after = |leave: fn(&mut VisualTestContext)| {
             cx.update(|window, cx| {
@@ -13009,12 +13014,12 @@ mod tests {
                     state.replace_text_in_range(None, "a", window, cx);
                 });
             });
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             leave(&mut cx);
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             let answer = CompletionResponse::Array(vec![CompletionItem::default()]);
             let delivered = provider.0.take().unwrap().send(answer).is_ok();
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             let open = view
                 .input
                 .read_with(&cx, |state, _| state.completion_menu_state().open);
@@ -13244,10 +13249,9 @@ mod tests {
                 state.pause_blink_cursor(cx);
             });
         });
-        cx.run_until_parked();
-        cx.executor()
-            .advance_clock(std::time::Duration::from_millis(300));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
+        cx.advance_clock(std::time::Duration::from_millis(300));
+        cx.run_until_parked_with_frame();
         view.input.read_with(&cx, |state, cx| {
             assert!(!state.blink_cursor.read(cx).visible());
         });
@@ -13257,10 +13261,9 @@ mod tests {
             cx.simulate_keystrokes("cmd-c");
             #[cfg(not(target_os = "macos"))]
             cx.simulate_keystrokes("ctrl-c");
-            cx.run_until_parked();
-            cx.executor()
-                .advance_clock(std::time::Duration::from_millis(200));
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
+            cx.advance_clock(std::time::Duration::from_millis(200));
+            cx.run_until_parked_with_frame();
             view.input.read_with(&cx, |state, cx| {
                 assert!(state.blink_cursor.read(cx).visible());
             });
@@ -13283,7 +13286,7 @@ mod tests {
         // Shift+Insert pastes the clipboard content at the cursor.
         cx.write_to_clipboard(ClipboardItem::new_string("P".to_string()));
         cx.simulate_keystrokes("shift-insert");
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         view.input.read_with(&cx, |state, _| {
             assert_eq!(state.value(), "aPbc");
         });
@@ -13295,7 +13298,7 @@ mod tests {
             });
         });
         cx.simulate_keystrokes("ctrl-insert");
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(
             cx.read_from_clipboard().and_then(|item| item.text()),
             Some("Pb".to_string())
@@ -13323,7 +13326,7 @@ mod tests {
             });
         });
         cx.simulate_keystrokes("shift-delete");
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         view.input.read_with(&cx, |state, _| {
             assert_eq!(state.value(), "a");
         });
@@ -13357,20 +13360,18 @@ mod tests {
         cx.simulate_mouse_down(first, MouseButton::Left, Default::default());
         assert!(visible(&mut cx));
         cx.simulate_mouse_up(first, MouseButton::Left, Default::default());
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         // Pressing elsewhere in the focused input, in the hidden phase of the
         // blink, shows the caret again at the press.
-        cx.executor()
-            .advance_clock(std::time::Duration::from_millis(400));
-        cx.run_until_parked();
+        cx.advance_clock(std::time::Duration::from_millis(400));
+        cx.run_until_parked_with_frame();
         assert!(!visible(&mut cx));
         let second = position(px(30.), &mut cx);
         cx.simulate_mouse_down(second, MouseButton::Left, Default::default());
         assert!(visible(&mut cx));
-        cx.executor()
-            .advance_clock(std::time::Duration::from_millis(250));
-        cx.run_until_parked();
+        cx.advance_clock(std::time::Duration::from_millis(250));
+        cx.run_until_parked_with_frame();
         assert!(visible(&mut cx));
         cx.simulate_mouse_up(second, MouseButton::Left, Default::default());
     }
@@ -13389,10 +13390,9 @@ mod tests {
                     state.blink_cursor.update(cx, |cursor, cx| cursor.start(cx));
                 });
             });
-            cx.run_until_parked();
-            cx.executor()
-                .advance_clock(std::time::Duration::from_millis(500));
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
+            cx.advance_clock(std::time::Duration::from_millis(500));
+            cx.run_until_parked_with_frame();
             view.input.read_with(&cx, |state, cx| {
                 assert!(!state.blink_cursor.read(cx).visible(), "action {action}");
             });
@@ -13528,7 +13528,7 @@ mod tests {
         let input = input.unwrap();
         let mut cx = VisualTestContext::from_window(window.into(), cx);
         cx.update(|window, cx| input.update(cx, |state, cx| state.focus(window, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let (second_row, last_row) = input.read_with(&cx, |state, _| {
             let rows = &state.display_map.line(0).unwrap().wrapped_lines;
             assert!(rows.len() > 2);
@@ -13763,7 +13763,7 @@ mod tests {
         cx.update(|window, cx| {
             input.update(cx, |state, cx| state.set_value(text.as_str(), window, cx));
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let advance =
             cx.update(|window, cx| input.read(cx).long_lines.borrow_mut().advance(window));
@@ -13800,7 +13800,7 @@ mod tests {
                 state.focus(window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         input.read_with(&cx, |state, _| {
             let layout = state.last_layout.as_ref().unwrap();
             let row_line = &layout.line(1).unwrap().wrapped_lines[0];
@@ -13828,7 +13828,7 @@ mod tests {
         cx.update(|window, cx| {
             input.update(cx, |state, cx| state.set_value(text.as_str(), window, cx));
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         for _ in 0..2 {
             input.read_with(&cx, |state, _| {
@@ -13845,7 +13845,7 @@ mod tests {
                 input.update(cx, |_, cx| cx.notify());
                 window.refresh();
             });
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
         }
     }
 
@@ -13990,7 +13990,7 @@ mod tests {
                 state.set_selected_range(2..2, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         // Let the other window draw last, then request completions in the
         // editor's own window.
@@ -14006,7 +14006,7 @@ mod tests {
             view.input
                 .update(cx, |state, cx| state.show_completions(window, cx));
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         view.input.read_with(&cx, |state, _| {
             assert!(state.extras.context_menu_content.completion.open);
@@ -14084,13 +14084,13 @@ mod tests {
                 state.schedule_inline_completion(window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|_, cx| {
             view.input
                 .update(cx, |state, cx| state.add_selection(5..5, cx));
         });
-        cx.executor().advance_clock(Duration::from_secs(1));
-        cx.run_until_parked();
+        cx.advance_clock(Duration::from_secs(1));
+        cx.run_until_parked_with_frame();
         assert_eq!(calls.get(), 0);
         view.input.read_with(&cx, |state, _| {
             assert!(!state.has_inline_completion());
@@ -15968,7 +15968,7 @@ mod tests {
         cx.update(|window, cx| {
             input.update(cx, |state, cx| state.set_value(text, window, cx));
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         input.read_with(&cx, |state, _| {
             let layout = state.last_layout.as_ref().expect("the input is laid out");
             let row = &layout.line(0).expect("the first line").wrapped_lines[0];
@@ -16431,7 +16431,7 @@ mod tests {
         cx.update(crate::init);
 
         let handle = DialogHandle::new(false);
-        let (view, vcx) = cx.add_window_view({
+        let (view, vcx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |window, cx| Harness {
                 focus: cx.focus_handle(),

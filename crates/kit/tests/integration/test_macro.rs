@@ -19,7 +19,7 @@ fn entity_round_trip(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 async fn async_test_runs(cx: &mut TestAppContext) {
     let counter = cx.new(|_| Counter(0));
-    cx.background_executor.run_until_parked();
+    cx.run_until_parked();
     assert_eq!(counter.read_with(cx, |counter, _| counter.0), 0);
 }
 

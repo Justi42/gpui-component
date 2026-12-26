@@ -1,0 +1,25 @@
+# gpui-pre-macros 0.3.16 with `test.rs` and `property_test.rs` taken from gpui main,
+# because the published test macros expand to the 0.3.0 test API.
+[package]
+name = "gpui-pre-macros"
+version = "0.3.16"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[lib]
+name = "gpui_macros"
+path = "src/gpui_macros.rs"
+proc-macro = true
+test = false
+doctest = false
+
+[features]
+inspector = []
+
+[dependencies]
+heck = "0.5"
+proc-macro-crate = "3"
+proc-macro2 = "1.0.93"
+quote = "1.0.9"
+syn = { version = "2.0", features = ["full", "extra-traits", "visit-mut"] }

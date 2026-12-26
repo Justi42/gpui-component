@@ -1176,7 +1176,7 @@ mod tests {
         variant: TabVariant,
         max_width: Option<Pixels>,
         build: fn(Tab) -> Tab,
-    ) -> &mut VisualTestContext {
+    ) -> VisualTestContext {
         cx.update(crate::init);
         let (_, cx) = cx.add_window_view(|_, _| TabBarTest {
             variant,
@@ -1271,7 +1271,7 @@ mod tests {
 
     #[gpui::test]
     fn max_width_keeps_prefix_and_suffix_intact(cx: &mut TestAppContext) {
-        let cx = show(cx, TabVariant::Segmented, Some(px(140.)), |tab| {
+        let cx = &mut show(cx, TabVariant::Segmented, Some(px(140.)), |tab| {
             tab.prefix(Icon::new(IconName::BookOpen))
                 .label(LONG_LABEL)
                 .suffix(div().size(px(16.)).debug_selector(|| "suffix".to_string()))
@@ -1305,7 +1305,7 @@ mod tests {
             crate::init(cx);
             gpui_base::LayoutDirection::Rtl.set_global(cx);
         });
-        let cx = show(cx, TabVariant::Tab, None, |tab| {
+        let cx = &mut show(cx, TabVariant::Tab, None, |tab| {
             tab.prefix(div().size(px(16.)).debug_selector(|| "prefix".to_string()))
                 .label("Label")
                 .suffix(div().size(px(16.)).debug_selector(|| "suffix".to_string()))
@@ -1377,7 +1377,7 @@ mod tests {
     fn a_tab_keeps_the_radius_its_caller_sets(cx: &mut TestAppContext) {
         let build: fn(Tab) -> Tab = |tab| tab.label("Video").rounded(px(12.));
         for variant in VARIANTS {
-            let cx = show(cx, variant, None, build);
+            let cx = &mut show(cx, variant, None, build);
             let tab = cx.debug_bounds("tab").expect("tab not rendered");
             let (scale, quads) =
                 cx.update(|window, _| (window.scale_factor(), painted_quads(window)));

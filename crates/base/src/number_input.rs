@@ -497,7 +497,7 @@ mod tests {
     use gpui::Focusable as _;
     use gpui::{
         AppContext as _, Context, Element as _, Entity, Modifiers, MouseButton, Render,
-        TestAppContext, VisualTestContext, accesskit, point, px,
+        TestAppContext, TestForegroundExecutorExt as _, VisualTestContext, accesskit, point, px,
     };
 
     struct StepperHarness {
@@ -589,7 +589,7 @@ mod tests {
     #[gpui::test]
     fn projects_the_value_range_and_step_to_accessibility(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.update(|window, cx| {
             cx.set_global(Theme::default());
             let render_node = |state: &Entity<InputState>, window: &mut Window, cx: &mut App| {

@@ -837,7 +837,7 @@ mod tests {
     fn the_separator_is_a_colon_unless_set(cx: &mut gpui::TestAppContext) {
         use gpui::AppContext as _;
 
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         let state = cx.update(|window, cx| cx.new(|cx| TimeFieldState::new(window, cx)));
         assert_eq!(TimeField::new("time", &state).separator.as_ref(), ":");
         assert_eq!(

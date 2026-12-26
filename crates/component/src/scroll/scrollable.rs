@@ -462,7 +462,7 @@ mod tests {
 
     fn tab_into_form(cx: &mut TestAppContext, form: FocusForm) -> Bounds<Pixels> {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, cx) = &mut cx.add_window_view(move |window, cx| {
             let view = cx.new(|_| form);
             crate::Root::new(view, window, cx)
         });
@@ -581,7 +581,7 @@ mod tests {
             }
         }
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, cx) = &mut cx.add_window_view(move |window, cx| {
             let input = cx.new(|cx| InputState::new(window, cx));
             let view = cx.new(|_| Form(input));
             crate::Root::new(view, window, cx)
@@ -732,7 +732,7 @@ mod tests {
     #[gpui::test]
     fn auto_height_parent_gets_content_height(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| AutoHeightParentTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| AutoHeightParentTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -744,7 +744,7 @@ mod tests {
     #[gpui::test]
     fn max_height_parent_clamps_and_scrolls(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| MaxHeightParentTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| MaxHeightParentTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -786,7 +786,7 @@ mod tests {
     #[gpui::test]
     fn max_height_scrollable_scrolls_to_its_last_row(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| MaxHeightScrollableTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| MaxHeightScrollableTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -838,7 +838,7 @@ mod tests {
     #[gpui::test]
     fn max_width_scrollable_scrolls_what_overflows_it(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| MaxWidthScrollableTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| MaxWidthScrollableTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -883,7 +883,7 @@ mod tests {
     #[gpui::test]
     fn scrollable_flex_item_shrinks_below_its_content(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| FlexItemScrollableTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| FlexItemScrollableTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -929,7 +929,7 @@ mod tests {
     #[gpui::test]
     fn horizontal_scrollable_flex_item_shrinks_below_its_content(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| HorizontalFlexItemScrollableTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| HorizontalFlexItemScrollableTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -964,7 +964,7 @@ mod tests {
     #[gpui::test]
     fn horizontal_scrollable_scrolls_with_a_vertical_mouse_wheel(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| HorizontalFlexItemScrollableTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| HorizontalFlexItemScrollableTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -1007,7 +1007,7 @@ mod tests {
     #[gpui::test]
     fn explicit_min_size_survives_the_scrollable_wrapper(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| ExplicitMinHeightScrollableTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| ExplicitMinHeightScrollableTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -1041,7 +1041,7 @@ mod tests {
     #[gpui::test]
     fn scrollbar_overlay_ignores_content_padding(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| PaddedScrollbarOverlayTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| PaddedScrollbarOverlayTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -1180,7 +1180,7 @@ mod tests {
     #[gpui::test]
     fn vertical_scrollbar_scrolls_past_a_size_full_child(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| SizeFullChildTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| SizeFullChildTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -1193,7 +1193,7 @@ mod tests {
     #[gpui::test]
     fn vertical_scrollbar_scrolls_a_size_full_entity_view(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, cx| SizeFullViewPaneTest {
+        let (_, cx) = &mut cx.add_window_view(|_, cx| SizeFullViewPaneTest {
             content: cx.new(|_| SizeFullViewContent),
         });
         let cx: &mut VisualTestContext = cx;
@@ -1208,7 +1208,7 @@ mod tests {
     #[gpui::test]
     fn raw_overflow_scroll_scrolls_a_content_sized_entity_view(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, cx| ContentSizedViewPaneTest {
+        let (_, cx) = &mut cx.add_window_view(|_, cx| ContentSizedViewPaneTest {
             content: cx.new(|_| ContentSizedViewContent),
         });
         let cx: &mut VisualTestContext = cx;
@@ -1223,7 +1223,7 @@ mod tests {
     #[gpui::test]
     fn vertical_scrollbar_preserves_source_gap(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| GapLayoutTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| GapLayoutTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -1235,7 +1235,7 @@ mod tests {
     #[gpui::test]
     fn overflow_y_scrollbar_preserves_gap_for_exact_issue_chain(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| IssueGapRegressionTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| IssueGapRegressionTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -1263,7 +1263,7 @@ mod tests {
     #[gpui::test]
     fn horizontal_scrollbar_preserves_source_gap_and_scrolls(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| HorizontalGapLayoutTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| HorizontalGapLayoutTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -1289,7 +1289,7 @@ mod tests {
     #[gpui::test]
     fn overflow_scrollbar_preserves_vertical_source_gap(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| OverflowScrollbarVerticalTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| OverflowScrollbarVerticalTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -1302,7 +1302,7 @@ mod tests {
     #[gpui::test]
     fn overflow_scrollbar_preserves_gap_and_scrolls_horizontally(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| OverflowScrollbarHorizontalTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| OverflowScrollbarHorizontalTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -1351,7 +1351,7 @@ mod tests {
     #[gpui::test]
     fn overflow_scrollbar_scrolls_both_axes(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| OverflowScrollbarBothAxesTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| OverflowScrollbarBothAxesTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -1370,7 +1370,7 @@ mod tests {
     #[gpui::test]
     fn multiple_scrollables_keep_independent_scroll_state(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| IndependentScrollablesTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| IndependentScrollablesTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -1389,7 +1389,7 @@ mod tests {
     #[gpui::test]
     fn vertical_scrollbar_does_not_scroll_when_content_does_not_overflow(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| NoOverflowTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| NoOverflowTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -1431,7 +1431,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| HorizontalNoOverflowTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| HorizontalNoOverflowTest);
         let cx: &mut VisualTestContext = cx;
         draw(cx);
 
@@ -1482,7 +1482,7 @@ mod tests {
     fn dynamic_scrollables_with_unique_scroll_ids_keep_independent_state(cx: &mut TestAppContext) {
         cx.update(crate::init);
 
-        let (_, cx) = cx.add_window_view(|_, _| IndependentDynamicScrollablesTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| IndependentDynamicScrollablesTest);
         let cx: &mut VisualTestContext = cx;
 
         draw(cx);

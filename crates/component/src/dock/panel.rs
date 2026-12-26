@@ -468,7 +468,7 @@ mod tests {
             recovered: recovered.clone(),
         });
 
-        let (area, cx) = cx.add_window_view(|window, cx| {
+        let (area, cx) = &mut cx.add_window_view(|window, cx| {
             DockArea::new("seam", None, window, cx).with_renderer(skin)
         });
 
@@ -508,7 +508,7 @@ mod tests {
             recovered: recovered.clone(),
         });
 
-        let (area, cx) = cx.add_window_view(|window, cx| {
+        let (area, cx) = &mut cx.add_window_view(|window, cx| {
             DockArea::new("seam", None, window, cx).with_renderer(skin)
         });
 
@@ -549,7 +549,7 @@ mod tests {
             recovered: recovered.clone(),
         });
 
-        let (area, cx) = cx.add_window_view(|window, cx| {
+        let (area, cx) = &mut cx.add_window_view(|window, cx| {
             DockArea::new("seam", None, window, cx).with_renderer(skin)
         });
 

@@ -84,7 +84,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| Harness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| Harness);
         cx.update(|window, cx| {
             window.draw(cx).clear(cx);
         });

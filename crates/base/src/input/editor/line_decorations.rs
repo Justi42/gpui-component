@@ -271,7 +271,7 @@ mod tests {
 
     fn editor(cx: &mut TestAppContext) -> gpui::Entity<EditorState> {
         cx.update(crate::init);
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.update(|window, cx| cx.new(|cx| EditorState::new(window, cx)))
     }
 

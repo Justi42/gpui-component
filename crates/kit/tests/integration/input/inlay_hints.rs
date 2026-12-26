@@ -101,8 +101,7 @@ impl Fixture {
         .unwrap();
         // Let the provider's debounced request run, and lay out its answer.
         fixture.settle(cx);
-        cx.background_executor
-            .advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         fixture.settle(cx);
         fixture
     }
@@ -257,14 +256,20 @@ fn selecting_across_hints_selects_and_copies_only_the_text(cx: &mut TestAppConte
     );
     fixture.press("secondary-c", cx);
     assert_eq!(
-        cx.read_from_clipboard().unwrap().text().as_deref(),
+        cx.read(|cx| cx.read_from_clipboard())
+            .unwrap()
+            .text()
+            .as_deref(),
         Some(&TEXT[selected.clone()])
     );
 
     fixture.press("secondary-a", cx);
     fixture.press("secondary-c", cx);
     assert_eq!(
-        cx.read_from_clipboard().unwrap().text().as_deref(),
+        cx.read(|cx| cx.read_from_clipboard())
+            .unwrap()
+            .text()
+            .as_deref(),
         Some(TEXT)
     );
 

@@ -58,7 +58,7 @@ fn item_with_height(keyword: &'static str, height: f32) -> SettingItem {
     .keywords([keyword])
 }
 
-fn setup(cx: &mut TestAppContext) -> (Entity<SettingsHost>, &mut VisualTestContext) {
+fn setup(cx: &mut TestAppContext) -> (Entity<SettingsHost>, VisualTestContext) {
     cx.update(|cx| {
         crate::init(cx);
         crate::Theme::global_mut(cx).font_size = px(16.);
@@ -78,7 +78,7 @@ fn setup(cx: &mut TestAppContext) -> (Entity<SettingsHost>, &mut VisualTestConte
         SettingPage::new("Editor").group(SettingGroup::new().item(item("theme editor"))),
     ];
     let mut host = None;
-    let (_, cx) = cx.add_window_view(|window, cx| {
+    let (_, cx) = &mut cx.add_window_view(|window, cx| {
         let view = cx.new(|_| SettingsHost {
             pages,
             state: None,
@@ -89,7 +89,7 @@ fn setup(cx: &mut TestAppContext) -> (Entity<SettingsHost>, &mut VisualTestConte
     });
     cx.simulate_resize(size(px(1000.), px(700.)));
     draw(cx);
-    (host.unwrap(), cx)
+    (host.unwrap(), cx.clone())
 }
 
 fn draw(cx: &mut VisualTestContext) {
@@ -133,7 +133,7 @@ fn click_nav(y: f32, cx: &mut VisualTestContext) {
 
 #[gpui::test]
 fn search_preserves_the_page_and_clicks_use_original_indices(cx: &mut TestAppContext) {
-    let (host, cx) = setup(cx);
+    let (host, cx) = &mut setup(cx);
     // The old numeric index is still in range, but would point to Editor.
     search(&host, "theme", cx);
     assert_eq!(selection(&host, cx), (1, None));
@@ -170,7 +170,7 @@ fn search_preserves_the_page_and_clicks_use_original_indices(cx: &mut TestAppCon
 fn the_shown_pages_title_folds_and_unfolds_its_groups(cx: &mut TestAppContext) {
     // Row centers: General 68, Appearance 104, then its Colors 136 and Fonts
     // 168 and Editor 204, or Editor 140 while Appearance is folded.
-    let (host, cx) = setup(cx);
+    let (host, cx) = &mut setup(cx);
     assert_eq!(selection(&host, cx), (1, None));
 
     // Appearance is on display, so its title folds it: Editor moves up.
@@ -206,7 +206,7 @@ fn the_shown_pages_title_folds_and_unfolds_its_groups(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn escape_clears_the_search_and_passes_through_when_empty(cx: &mut TestAppContext) {
-    let (host, cx) = setup(cx);
+    let (host, cx) = &mut setup(cx);
     let input = cx.update(|_, cx| {
         host.read(cx)
             .state
@@ -236,7 +236,7 @@ fn escape_clears_the_search_and_passes_through_when_empty(cx: &mut TestAppContex
 
 #[gpui::test]
 fn scrolling_marks_the_group_at_the_top(cx: &mut TestAppContext) {
-    let (host, cx) = setup(cx);
+    let (host, cx) = &mut setup(cx);
     cx.update(|_, cx| {
         host.update(cx, |host, cx| {
             host.pages[1].groups[1].items = vec![item_with_height("theme colors", 900.)];
@@ -267,7 +267,7 @@ fn scrolling_marks_the_group_at_the_top(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn empty_search_keeps_input_editable_and_restores_selected_page(cx: &mut TestAppContext) {
-    let (host, cx) = setup(cx);
+    let (host, cx) = &mut setup(cx);
     let input = cx.update(|window, cx| {
         let input = host
             .read(cx)
@@ -317,7 +317,7 @@ fn empty_search_keeps_input_editable_and_restores_selected_page(cx: &mut TestApp
 
 #[gpui::test]
 fn search_preserves_group_and_item_identity(cx: &mut TestAppContext) {
-    let (host, cx) = setup(cx);
+    let (host, cx) = &mut setup(cx);
     // Make the target group require scrolling, with an unnamed group before it.
     cx.update(|_, cx| {
         host.update(cx, |host, cx| {
@@ -348,7 +348,7 @@ fn search_preserves_group_and_item_identity(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn search_placeholder_follows_the_locale_and_keeps_the_page(cx: &mut TestAppContext) {
-    let (host, cx) = setup(cx);
+    let (host, cx) = &mut setup(cx);
     let (state, input) = cx.update(|_, cx| {
         let state = host.read(cx).state.clone().unwrap();
         let input = state.read(cx).search_input.clone();
@@ -382,7 +382,7 @@ fn search_placeholder_follows_the_locale_and_keeps_the_page(cx: &mut TestAppCont
 
 #[gpui::test]
 fn footer_follows_group_search_visibility(cx: &mut TestAppContext) {
-    let (host, cx) = setup(cx);
+    let (host, cx) = &mut setup(cx);
     cx.update(|_, cx| {
         host.update(cx, |host, cx| {
             host.pages[1].groups[2] = host.pages[1].groups[2].clone().footer(|_, _| {
@@ -411,7 +411,7 @@ fn footer_follows_group_search_visibility(cx: &mut TestAppContext) {
 fn resetting_search_results_leaves_hidden_settings_unchanged(cx: &mut TestAppContext) {
     use std::{cell::Cell, rc::Rc};
 
-    let (_, cx) = setup(cx);
+    let (_, cx) = &mut setup(cx);
     let visible = Rc::new(Cell::new(false));
     let hidden = Rc::new(Cell::new(true));
     let resettable_item = |keyword, dirty: &Rc<Cell<bool>>| {
@@ -470,7 +470,7 @@ fn group_variant_overrides_the_settings_default(cx: &mut TestAppContext) {
     });
 
     let open_window = |pages, outline, cx: &mut TestAppContext| {
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(|_| VariantHost { pages, outline });
             Root::new(view, window, cx)
         });
@@ -504,7 +504,7 @@ fn group_variant_overrides_the_settings_default(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn selecting_a_group_from_another_page_scrolls_to_it(cx: &mut TestAppContext) {
-    let (host, cx) = setup(cx);
+    let (host, cx) = &mut setup(cx);
     // Push Fonts below the viewport.
     cx.update(|_, cx| {
         host.update(cx, |host, cx| {
@@ -561,7 +561,7 @@ fn an_application_state_selects_searches_and_reads_the_page(cx: &mut TestAppCont
         SettingPage::new("Editor").group(SettingGroup::new().item(item("theme editor"))),
     ];
     let mut state = None;
-    let (_, cx) = cx.add_window_view(|window, cx| {
+    let (_, cx) = &mut cx.add_window_view(|window, cx| {
         let settings = cx.new(|cx| SettingsState::new(window, cx));
         state = Some(settings.clone());
         let view = cx.new(|_| StateHost {
@@ -669,7 +669,7 @@ impl Render for SectionsHost {
 fn the_arrow_keys_move_across_the_sidebar_sections(cx: &mut TestAppContext) {
     cx.update(crate::init);
     let mut state = None;
-    let (_, cx) = cx.add_window_view(|window, cx| {
+    let (_, cx) = &mut cx.add_window_view(|window, cx| {
         let host = cx.new(|cx| SectionsHost {
             state: cx.new(|cx| SettingsState::new(window, cx)),
         });
@@ -712,7 +712,7 @@ fn the_state_observer_follows_the_search_box(cx: &mut TestAppContext) {
         SettingPage::new("Editor").group(SettingGroup::new().item(item("theme editor"))),
     ];
     let mut state = None;
-    let (_, cx) = cx.add_window_view(|window, cx| {
+    let (_, cx) = &mut cx.add_window_view(|window, cx| {
         let settings = cx.new(|cx| SettingsState::new(window, cx));
         state = Some(settings.clone());
         let view = cx.new(|_| StateHost {
@@ -757,11 +757,7 @@ fn open_state_host(
     pages: Vec<SettingPage>,
     reveal_at_creation: Option<&'static str>,
     cx: &mut TestAppContext,
-) -> (
-    Entity<StateHost>,
-    Entity<SettingsState>,
-    &'static mut VisualTestContext,
-) {
+) -> (Entity<StateHost>, Entity<SettingsState>, VisualTestContext) {
     cx.update(|cx| {
         crate::init(cx);
         crate::Theme::global_mut(cx).font_size = px(16.);
@@ -777,11 +773,11 @@ fn open_state_host(
         Root::new(view, window, cx)
     });
     let host = host.unwrap();
-    let cx = VisualTestContext::from_window(window.into(), cx).into_mut();
+    let mut cx = VisualTestContext::from_window(window.into(), cx);
     let state = cx.update(|_, cx| host.read(cx).state.clone());
     // The hold of a revealed item's tint counts only while it is active.
     cx.update(|window, _| window.activate_window());
-    draw(cx);
+    draw(&mut cx);
     (host, state, cx)
 }
 
@@ -824,7 +820,7 @@ fn reveal_pages() -> Vec<SettingPage> {
 #[gpui::test]
 fn revealing_an_item_shows_its_page_and_scrolls_it_into_view(cx: &mut TestAppContext) {
     // Asked for before the settings were ever drawn.
-    let (_, state, cx) = open_state_host(reveal_pages(), Some("font-size"), cx);
+    let (_, state, cx) = &mut open_state_host(reveal_pages(), Some("font-size"), cx);
     next_frame(cx);
     let selected = |cx: &mut VisualTestContext| {
         let selected = cx.update(|_, cx| state.read(cx).selected_index());
@@ -857,7 +853,7 @@ fn revealing_an_item_shows_its_page_and_scrolls_it_into_view(cx: &mut TestAppCon
 
 #[gpui::test]
 fn revealing_an_unknown_id_changes_nothing(cx: &mut TestAppContext) {
-    let (_, state, cx) = open_state_host(reveal_pages(), None, cx);
+    let (_, state, cx) = &mut open_state_host(reveal_pages(), None, cx);
     cx.update(|window, cx| state.update(cx, |state, cx| state.set_query("font", window, cx)));
     draw(cx);
     let before = cx.update(|_, cx| state.read(cx).selected_index());
@@ -878,7 +874,7 @@ fn a_duplicate_id_is_caught_in_debug_builds(cx: &mut TestAppContext) {
     pages.push(
         SettingPage::new("Advanced").group(SettingGroup::new().item(item("dup").id("language"))),
     );
-    let (_, state, cx) = open_state_host(pages, None, cx);
+    let (_, state, cx) = &mut open_state_host(pages, None, cx);
     reveal(&state, "language", cx);
 }
 
@@ -934,7 +930,7 @@ fn an_id_follows_its_item_when_a_sibling_is_added_before_it(cx: &mut TestAppCont
             .unwrap()
     };
 
-    let (host, state, cx) = open_state_host(pages(false), None, cx);
+    let (host, state, cx) = &mut open_state_host(pages(false), None, cx);
     let (plain, keyed) = (identity("plain"), identity("keyed"));
 
     cx.update(|_, cx| {
@@ -977,14 +973,14 @@ fn reveal_state(state: &Entity<SettingsState>, cx: &mut VisualTestContext) -> Op
 /// Plays the tint's fade-in to its end.
 fn fade_in(cx: &mut VisualTestContext) {
     let duration = cx.update(|_, cx| cx.theme().motion.duration_normal);
-    cx.executor().advance_clock(duration);
+    cx.advance_clock(duration);
     draw(cx);
     next_frame(cx);
 }
 
 #[gpui::test]
 fn the_tint_fades_in_holds_without_frames_and_fades_out(cx: &mut TestAppContext) {
-    let (_, state, cx) = open_state_host(reveal_pages(), None, cx);
+    let (_, state, cx) = &mut open_state_host(reveal_pages(), None, cx);
     // Settles the scrollbar the reveal shows. The fade moves nothing, so it
     // still plays.
     cx.update(|_, cx| cx.set_reduce_motion(true));
@@ -1000,16 +996,16 @@ fn the_tint_fades_in_holds_without_frames_and_fades_out(cx: &mut TestAppContext)
     // Counted from the reveal, which the fade-in follows.
     let hold = crate::setting::reveal::HIGHLIGHT_MAX_HOLD
         - cx.update(|_, cx| cx.theme().motion.duration_normal);
-    cx.executor().advance_clock(hold - Duration::from_millis(1));
+    cx.advance_clock(hold - Duration::from_millis(1));
     draw(cx);
     assert_eq!(reveal_state(&state, cx), Some(false));
     assert_eq!(next_frame(cx), 0);
 
-    cx.executor().advance_clock(Duration::from_millis(1));
+    cx.advance_clock(Duration::from_millis(1));
     draw(cx);
     assert_eq!(reveal_state(&state, cx), Some(true));
     let fade = cx.update(|_, cx| cx.theme().motion.duration_slow);
-    cx.executor().advance_clock(fade / 2);
+    cx.advance_clock(fade / 2);
     assert!(next_frame(cx) > 0, "the tint fades");
     assert_eq!(painted_tints(cx), 0);
 
@@ -1020,7 +1016,7 @@ fn the_tint_fades_in_holds_without_frames_and_fades_out(cx: &mut TestAppContext)
     assert_eq!(painted_tints(cx), 1);
 
     cx.update(|_, cx| state.update(cx, |state, cx| state.fade_highlight(cx)));
-    cx.executor().advance_clock(fade);
+    cx.advance_clock(fade);
     draw(cx);
     next_frame(cx);
     assert_eq!(reveal_state(&state, cx), None);
@@ -1029,7 +1025,7 @@ fn the_tint_fades_in_holds_without_frames_and_fades_out(cx: &mut TestAppContext)
 
 #[gpui::test]
 fn the_hold_starts_when_the_window_is_active(cx: &mut TestAppContext) {
-    let (_, state, cx) = open_state_host(reveal_pages(), None, cx);
+    let (_, state, cx) = &mut open_state_host(reveal_pages(), None, cx);
     cx.update(|_, cx| cx.set_reduce_motion(true));
     assert!(cx.update(|window, _| window.is_window_active()));
     cx.deactivate_window();
@@ -1037,8 +1033,7 @@ fn the_hold_starts_when_the_window_is_active(cx: &mut TestAppContext) {
 
     reveal(&state, "font-size", cx);
     fade_in(cx);
-    cx.executor()
-        .advance_clock(crate::setting::reveal::HIGHLIGHT_MAX_HOLD * 3);
+    cx.advance_clock(crate::setting::reveal::HIGHLIGHT_MAX_HOLD * 3);
     draw(cx);
     assert_eq!(reveal_state(&state, cx), Some(false));
     assert_eq!(painted_tints(cx), 1);
@@ -1046,18 +1041,17 @@ fn the_hold_starts_when_the_window_is_active(cx: &mut TestAppContext) {
 
     cx.update(|window, _| window.activate_window());
     draw(cx);
-    cx.executor()
-        .advance_clock(crate::setting::reveal::HIGHLIGHT_MAX_HOLD - Duration::from_millis(1));
+    cx.advance_clock(crate::setting::reveal::HIGHLIGHT_MAX_HOLD - Duration::from_millis(1));
     draw(cx);
     assert_eq!(reveal_state(&state, cx), Some(false));
-    cx.executor().advance_clock(Duration::from_millis(1));
+    cx.advance_clock(Duration::from_millis(1));
     draw(cx);
     assert_eq!(reveal_state(&state, cx), Some(true));
 }
 
 #[gpui::test]
 fn working_in_the_settings_ends_the_hold(cx: &mut TestAppContext) {
-    let (_, state, cx) = open_state_host(reveal_pages(), None, cx);
+    let (_, state, cx) = &mut open_state_host(reveal_pages(), None, cx);
     let at = point(px(600.), px(300.));
     let interactions: [Box<dyn Fn(&mut VisualTestContext)>; 3] = [
         Box::new(move |cx| cx.simulate_mouse_down(at, MouseButton::Left, Modifiers::none())),
@@ -1084,7 +1078,7 @@ fn working_in_the_settings_ends_the_hold(cx: &mut TestAppContext) {
         draw(cx);
         assert_eq!(reveal_state(&state, cx), Some(true));
         let fade = cx.update(|_, cx| cx.theme().motion.duration_slow);
-        cx.executor().advance_clock(fade);
+        cx.advance_clock(fade);
         draw(cx);
         assert_eq!(reveal_state(&state, cx), None);
     }
@@ -1102,7 +1096,7 @@ fn a_reveal_is_announced(cx: &mut TestAppContext) {
             item("custom").id("custom"),
         ])),
     ];
-    let (_, state, cx) = open_state_host(pages, None, cx);
+    let (_, state, cx) = &mut open_state_host(pages, None, cx);
     // The announcement is drawn for assistive technology, so connect one:
     // without it the element is skipped and there is nothing to read.
     cx.simulate_accessibility_activation();
@@ -1162,7 +1156,7 @@ fn sidebar_row(
 #[cfg(feature = "test-support")]
 #[gpui::test]
 fn the_sidebar_unfolds_the_page_the_state_goes_to(cx: &mut TestAppContext) {
-    let (host, state, cx) = open_state_host(folded_page_pages(), None, cx);
+    let (host, state, cx) = &mut open_state_host(folded_page_pages(), None, cx);
     let expanded = |label, cx: &mut VisualTestContext| sidebar_row(label, cx).map(|row| row.0);
     let selected = |label, cx: &mut VisualTestContext| sidebar_row(label, cx).map(|row| row.1);
     assert_eq!(expanded("Editor", cx), Some(Some(false)));
@@ -1221,7 +1215,7 @@ fn the_sidebar_unfolds_the_page_the_state_goes_to(cx: &mut TestAppContext) {
 #[cfg(feature = "test-support")]
 #[gpui::test]
 fn a_reveal_before_the_first_frame_unfolds_its_page(cx: &mut TestAppContext) {
-    let (_, _, cx) = open_state_host(folded_page_pages(), Some("cursor-style"), cx);
+    let (_, _, cx) = &mut open_state_host(folded_page_pages(), Some("cursor-style"), cx);
     next_frame(cx);
     assert_eq!(sidebar_row("Editor", cx).map(|row| row.0), Some(Some(true)));
     assert_eq!(sidebar_row("Cursor", cx).map(|row| row.1), Some(Some(true)));
@@ -1241,7 +1235,7 @@ fn searchable_false_leaves_out_the_search_field(cx: &mut TestAppContext) {
     }
 
     fn text_inputs(searchable: bool, cx: &mut TestAppContext) -> usize {
-        let (_, cx) = cx.add_window_view(move |_, _| Host(searchable));
+        let (_, cx) = &mut cx.add_window_view(move |_, _| Host(searchable));
         cx.simulate_accessibility_activation();
         draw(cx);
         let tree = cx
@@ -1281,7 +1275,7 @@ fn without_the_search_field_the_state_focuses_the_pages(cx: &mut TestAppContext)
 
     cx.update(crate::init);
     let mut state = None;
-    let (_, cx) = cx.add_window_view(|window, cx| {
+    let (_, cx) = &mut cx.add_window_view(|window, cx| {
         let host = cx.new(|cx| Host(cx.new(|cx| SettingsState::new(window, cx))));
         state = Some(host.read(cx).0.clone());
         Root::new(host, window, cx)

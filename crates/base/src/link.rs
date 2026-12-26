@@ -260,7 +260,7 @@ mod tests {
         cx: &mut TestAppContext,
         disabled: bool,
     ) -> (
-        &mut VisualTestContext,
+        VisualTestContext,
         Rc<Cell<usize>>,
         Rc<Cell<usize>>,
         Rc<RefCell<Vec<String>>>,
@@ -270,7 +270,7 @@ mod tests {
         let keyboard_events = Rc::new(Cell::new(0));
         let opened = Rc::new(RefCell::new(Vec::new()));
         let parent_clicks = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let activations = activations.clone();
             let keyboard_events = keyboard_events.clone();
             let opened = opened.clone();
@@ -284,7 +284,13 @@ mod tests {
             }
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, activations, keyboard_events, opened, parent_clicks)
+        (
+            cx.clone(),
+            activations,
+            keyboard_events,
+            opened,
+            parent_clicks,
+        )
     }
 
     fn activate_key(cx: &mut VisualTestContext, key: &str) {
@@ -300,14 +306,14 @@ mod tests {
 
     #[gpui::test]
     fn pointer_runs_injected_open_strategy_and_activation_once(cx: &mut TestAppContext) {
-        let (cx, activations, keyboard_events, opened, _) = harness(cx, false);
+        let (cx, activations, keyboard_events, opened, _) = &mut harness(cx, false);
 
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
 
         assert_eq!(activations.get(), 1);
         assert_eq!(keyboard_events.get(), 0);
         assert_eq!(&*opened.borrow(), &["app://settings"]);
-        assert_eq!(cx.opened_url(), None);
+        assert_eq!(cx.platform().opened_url(), None);
     }
 
     #[gpui::test]
@@ -328,7 +334,7 @@ mod tests {
 
         let order = Rc::new(RefCell::new(Vec::new()));
         let result = order.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| OrderedLink(order));
+        let (_, cx) = &mut cx.add_window_view(move |_, _| OrderedLink(order));
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
 
         assert_eq!(result.borrow().as_slice(), &["open", "activate"]);
@@ -336,7 +342,7 @@ mod tests {
 
     #[gpui::test]
     fn enter_and_space_each_activate_once(cx: &mut TestAppContext) {
-        let (cx, activations, keyboard_events, opened, _) = harness(cx, false);
+        let (cx, activations, keyboard_events, opened, _) = &mut harness(cx, false);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         activations.set(0);
         opened.borrow_mut().clear();
@@ -351,7 +357,7 @@ mod tests {
         assert_eq!(activations.get(), 2);
         assert_eq!(keyboard_events.get(), 2);
         assert_eq!(&*opened.borrow(), &["app://settings", "app://settings"]);
-        assert_eq!(cx.opened_url(), None);
+        assert_eq!(cx.platform().opened_url(), None);
     }
 
     #[gpui::test]
@@ -366,14 +372,14 @@ mod tests {
             }
         }
 
-        let (_, cx) = cx.add_window_view(|_, _| TargetOnly);
+        let (_, cx) = &mut cx.add_window_view(|_, _| TargetOnly);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
-        assert_eq!(cx.opened_url(), None);
+        assert_eq!(cx.platform().opened_url(), None);
     }
 
     #[gpui::test]
     fn disabled_link_is_inert_and_blocks_parent_activation(cx: &mut TestAppContext) {
-        let (cx, activations, _, opened, parent_clicks) = harness(cx, true);
+        let (cx, activations, _, opened, parent_clicks) = &mut harness(cx, true);
 
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         activate_key(cx, "enter");
@@ -454,7 +460,7 @@ mod tests {
 
         let captured: Captured = Arc::new(Mutex::new(None));
         let result = captured.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| A11yProbe { captured });
+        let (_, cx) = &mut cx.add_window_view(move |_, _| A11yProbe { captured });
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let (enabled, disabled) = result.lock().unwrap().take().unwrap();
 

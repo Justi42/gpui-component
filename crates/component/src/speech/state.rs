@@ -600,9 +600,9 @@ mod tests {
         cx.run_until_parked();
 
         f.state.update(cx, |state, cx| state.stop(cx));
-        cx.executor().advance_clock(Duration::from_millis(900));
+        cx.advance_clock(Duration::from_millis(900));
         assert_eq!(f.status(cx), SpeechStatus::Stopping);
-        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.advance_clock(Duration::from_millis(200));
         cx.run_until_parked();
 
         assert_eq!(f.status(cx), SpeechStatus::Idle);

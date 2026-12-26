@@ -2713,7 +2713,7 @@ mod tests {
         #[gpui::test]
         fn an_unchanged_flow_is_not_laid_out_again(cx: &mut TestAppContext) {
             cx.update(crate::init);
-            let (_, cx) = cx.add_window_view(|_, cx| Answer {
+            let (_, cx) = &mut cx.add_window_view(|_, cx| Answer {
                 state: cx.new(|cx| TextViewState::markdown("Call `foo` now.", cx)),
                 width: px(300.),
             });
@@ -2731,7 +2731,7 @@ mod tests {
 
         fn assert_bubbles_are_not_laid_out_again(widths: Vec<Pixels>, cx: &mut TestAppContext) {
             cx.update(crate::init);
-            let (_, cx) = cx.add_window_view(|_, cx| Bubbles {
+            let (_, cx) = &mut cx.add_window_view(|_, cx| Bubbles {
                 state: cx.new(|cx| TextViewState::markdown(BUBBLE_ANSWER, cx)),
                 widths,
             });
@@ -2763,7 +2763,7 @@ mod tests {
         #[gpui::test]
         fn a_flow_is_laid_out_again_at_another_width(cx: &mut TestAppContext) {
             cx.update(crate::init);
-            let (answer, cx) = cx.add_window_view(|_, cx| Answer {
+            let (answer, cx) = &mut cx.add_window_view(|_, cx| Answer {
                 state: cx.new(|cx| TextViewState::markdown("Call `foo` now.", cx)),
                 width: px(300.),
             });
@@ -2783,7 +2783,7 @@ mod tests {
         #[gpui::test]
         fn a_flow_is_laid_out_again_when_its_text_changes(cx: &mut TestAppContext) {
             cx.update(crate::init);
-            let (answer, cx) = cx.add_window_view(|_, cx| Answer {
+            let (answer, cx) = &mut cx.add_window_view(|_, cx| Answer {
                 state: cx.new(|cx| TextViewState::markdown("Call `foo` now.", cx)),
                 width: px(300.),
             });
@@ -2832,8 +2832,7 @@ mod tests {
     fn atomic_objects_wrap_and_share_a_baseline_at_multiple_font_sizes() {
         use super::super::inline::test_draw::in_prepaint;
         use super::super::inline::test_fonts::{BODY, WideMonoTextSystem};
-        use gpui::TestApp;
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
+        let mut app = WideMonoTextSystem::app();
         in_prepaint(&mut app, |window, cx| {
             for scale in [1., 1.5, 2.] {
                 let style = TextStyle {
@@ -2932,7 +2931,7 @@ mod tests {
         width: Option<DefiniteLength>,
     ) -> (Size<Pixels>, Pixels) {
         use super::super::inline::test_fonts::{BODY, WideMonoTextSystem};
-        use gpui::{Context, IntoElement, Render, Styled as _, TestApp};
+        use gpui::{Context, IntoElement, Render, Styled as _};
 
         struct Probe {
             source: ImageSource,
@@ -2972,14 +2971,14 @@ mod tests {
         }
 
         let measured = Rc::new(Cell::new(None));
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Probe {
+        let mut app = WideMonoTextSystem::app();
+        let (_, mut cx) = app.add_window_view(|_, _| Probe {
             source,
             alt: SharedString::from(alt.to_string()),
             width,
             measured: measured.clone(),
         });
-        window.draw();
+        cx.update(|window, cx| window.draw(cx).clear(cx));
         (
             measured.get().expect("measured in prepaint"),
             WideMonoTextSystem::width_of(alt, BODY, px(10.)),
@@ -3075,7 +3074,7 @@ mod tests {
 
         cx.update(crate::init);
         let measured = Rc::new(Cell::new(None));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let measured = measured.clone();
             move |_, _| Flow { measured }
         });
@@ -3094,10 +3093,10 @@ mod tests {
     #[test]
     fn inline_image_wider_than_the_wrap_is_narrowed_to_it() {
         use super::super::inline::test_fonts::{BODY, WideMonoTextSystem};
-        use gpui::{AbsoluteLength, Empty, TestApp};
+        use gpui::AbsoluteLength;
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         let style = TextStyle {
             font_family: BODY.into(),
             font_size: AbsoluteLength::Pixels(px(10.)),
@@ -3112,7 +3111,7 @@ mod tests {
         }];
         let image_sizes = vec![Some(size(px(200.), px(60.)))];
 
-        let layout = window.update(|_, window, cx| {
+        let layout = cx.update(|window, cx| {
             layout_flow(&items, &image_sizes, &style, Some(px(100.)), window, cx)
         });
 
@@ -3138,10 +3137,10 @@ mod tests {
     #[test]
     fn inline_image_vertical_align_places_it_against_the_text() {
         use super::super::inline::test_fonts::{BODY, WideMonoTextSystem};
-        use gpui::{AbsoluteLength, Empty, TestApp};
+        use gpui::AbsoluteLength;
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         let style = TextStyle {
             font_family: BODY.into(),
             font_size: AbsoluteLength::Pixels(px(20.)),
@@ -3164,9 +3163,8 @@ mod tests {
                 },
             ];
             let image_sizes = vec![None, Some(size(px(6.), image_height))];
-            let layout = window.update(|_, window, cx| {
-                layout_flow(&items, &image_sizes, &style, None, window, cx)
-            });
+            let layout =
+                cx.update(|window, cx| layout_flow(&items, &image_sizes, &style, None, window, cx));
             let line_height = layout.size.height;
             let top = layout
                 .fragments
@@ -3204,10 +3202,10 @@ mod tests {
     #[test]
     fn top_and_bottom_images_align_with_the_line_box() {
         use super::super::inline::test_fonts::{BODY, WideMonoTextSystem};
-        use gpui::{AbsoluteLength, Empty, TestApp};
+        use gpui::AbsoluteLength;
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         let style = TextStyle {
             font_family: BODY.into(),
             font_size: AbsoluteLength::Pixels(px(20.)),
@@ -3231,9 +3229,8 @@ mod tests {
                 items.push(image(align));
                 image_sizes.push(Some(size(px(6.), height)));
             }
-            let layout = window.update(|_, window, cx| {
-                layout_flow(&items, &image_sizes, &style, None, window, cx)
-            });
+            let layout =
+                cx.update(|window, cx| layout_flow(&items, &image_sizes, &style, None, window, cx));
             let tops = layout
                 .fragments
                 .iter()
@@ -3268,10 +3265,10 @@ mod tests {
     #[test]
     fn inline_code_near_the_wrap_width_does_not_overflow_the_flow() {
         use super::super::inline::test_fonts::{BODY, MONO, WideMonoTextSystem};
-        use gpui::{AbsoluteLength, Empty, HighlightStyle, TestApp};
+        use gpui::{AbsoluteLength, HighlightStyle};
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
 
         let font_size = px(10.);
         let text_style = TextStyle {
@@ -3317,7 +3314,7 @@ mod tests {
             + image_size.width
             + WideMonoTextSystem::width_of("code_span_here", MONO, font_size);
 
-        let layout = window.update(|_, window, cx| {
+        let layout = cx.update(|window, cx| {
             layout_flow(
                 &items,
                 &image_sizes,
@@ -3402,10 +3399,9 @@ mod tests {
     #[test]
     fn a_word_that_fits_once_kerned_stays_on_the_line() {
         use super::super::inline::test_fonts::{BODY, WideMonoTextSystem, with_kerning};
-        use gpui::{Empty, TestApp};
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         let style = TextStyle {
             font_family: BODY.into(),
             font_size: AbsoluteLength::Pixels(px(10.)),
@@ -3418,7 +3414,7 @@ mod tests {
                 highlights: Arc::default(),
             }];
             let layout = with_kerning(kerning, || {
-                window.update(|_, window, cx| {
+                cx.update(|window, cx| {
                     layout_flow(&items, &[None], &style, Some(px(width)), window, cx)
                 })
             });
@@ -3455,10 +3451,9 @@ mod tests {
     #[test]
     fn a_paragraph_with_an_object_wraps_like_plain_text_when_kerned() {
         use super::super::inline::test_fonts::{BODY, WideMonoTextSystem, with_kerning};
-        use gpui::{Empty, TestApp};
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         let font_size = px(10.);
         let style = TextStyle {
             font_family: BODY.into(),
@@ -3486,7 +3481,7 @@ mod tests {
         let mut differ = Vec::new();
         for width in (60..=300).map(|n| px(n as f32)) {
             let (flow, plain) = with_kerning(60., || {
-                window.update(|_, window, cx| {
+                cx.update(|window, cx| {
                     let flow = layout_flow(&items, &image_sizes, &style, Some(width), window, cx);
                     let lines = window
                         .text_system()
@@ -3524,10 +3519,10 @@ mod tests {
     #[test]
     fn a_period_or_space_after_inline_code_as_wide_as_the_line_stays_on_it() {
         use super::super::inline::test_fonts::{BODY, MONO, WideMonoTextSystem};
-        use gpui::{AbsoluteLength, Empty, HighlightStyle, TestApp};
+        use gpui::{AbsoluteLength, HighlightStyle};
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         let font_size = px(10.);
         let text_style = TextStyle {
             font_family: SharedString::from(BODY),
@@ -3549,7 +3544,7 @@ mod tests {
                 highlights: Arc::from([(code..code + span.len(), code_highlight.clone())]),
             }];
             let wrap_width = WideMonoTextSystem::width_of(span, MONO, font_size);
-            let layout = window.update(|_, window, cx| {
+            let layout = cx.update(|window, cx| {
                 layout_flow(&items, &[None], &text_style, Some(wrap_width), window, cx)
             });
             let mut lines: Vec<(Pixels, String)> = Vec::new();
@@ -3583,9 +3578,8 @@ mod tests {
     #[test]
     fn long_inline_code_wraps_in_mixed_flow() {
         use super::super::inline::test_fonts::{BODY, MONO, WideMonoTextSystem};
-        use gpui::{Empty, TestApp};
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         let style = TextStyle {
             font_family: BODY.into(),
             font_size: AbsoluteLength::Pixels(px(10.)),
@@ -3618,7 +3612,7 @@ mod tests {
                 },
             ];
             let image_sizes = vec![Some(size(px(10.), px(10.))), None];
-            let layout = window.update(|_, window, cx| {
+            let layout = cx.update(|window, cx| {
                 layout_flow(&items, &image_sizes, &style, Some(px(100.)), window, cx)
             });
             assert!(layout.size.width <= px(100.), "{text:?}: {:?}", layout.size);
@@ -3641,10 +3635,9 @@ mod tests {
     #[test]
     fn long_inline_code_word_fills_each_line() {
         use super::super::inline::test_fonts::{BODY, MONO, WideMonoTextSystem};
-        use gpui::{Empty, TestApp};
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         let font_size = px(10.);
         let style = TextStyle {
             font_family: BODY.into(),
@@ -3673,7 +3666,7 @@ mod tests {
             }];
             let wrap_width = char_width * 9. + padding;
 
-            let layout = window.update(|_, window, cx| {
+            let layout = cx.update(|window, cx| {
                 layout_flow(&items, &[None], &style, Some(wrap_width), window, cx)
             });
 
@@ -3744,10 +3737,9 @@ mod tests {
     #[test]
     fn a_wrapped_line_costs_what_is_on_it() {
         use super::super::inline::test_fonts::{BODY, WideMonoTextSystem};
-        use gpui::{Empty, TestApp};
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         let style = TextStyle {
             font_family: BODY.into(),
             font_size: AbsoluteLength::Pixels(px(10.)),
@@ -3756,7 +3748,7 @@ mod tests {
         let mut work = |chunks: usize| {
             let items = vec![marked_text(&CHUNK.repeat(chunks))];
             let before = LINE_WORK.with(|work| work.get());
-            let layout = window.update(|_, window, cx| {
+            let layout = cx.update(|window, cx| {
                 layout_flow(&items, &[None], &style, Some(px(200.)), window, cx)
             });
             let mut rows = layout
@@ -3789,10 +3781,10 @@ mod tests {
     #[test]
     fn a_line_cut_short_for_the_wrapper_breaks_where_the_whole_rest_does() {
         use super::super::inline::test_fonts::{BODY, WideMonoTextSystem};
-        use gpui::{Empty, IndentAdjustment, TestApp, font};
+        use gpui::{IndentAdjustment, font};
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         // A space then a final quote breaks only when a letter follows. The
         // quote ends at the first line's reach, so a cut there would hide
         // the letter that decides it.
@@ -3812,7 +3804,7 @@ mod tests {
             vec![Some(&*marks)],
             vec![Some(head), None, Some(tail)],
         ];
-        window.update(|_, window, _| {
+        cx.update(|window, _| {
             let mut wrapper = window.text_system().line_wrapper(font(BODY), px(10.));
             for (fixture, parts) in fixtures.iter().enumerate() {
                 // A break at each of the first 300 characters, past the first reach.
@@ -3846,10 +3838,10 @@ mod tests {
     #[test]
     fn inline_code_line_is_as_tall_as_a_plain_line_when_glyphs_overflow_it() {
         use super::super::inline::test_fonts::{BODY, WideMonoTextSystem};
-        use gpui::{Empty, HighlightStyle, TestApp};
+        use gpui::HighlightStyle;
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         let style = TextStyle {
             font_family: BODY.into(),
             font_size: AbsoluteLength::Pixels(px(40.)),
@@ -3870,7 +3862,7 @@ mod tests {
         // The 40px glyphs are taller than the 30px line. A plain text line
         // keeps the line height and lets them overflow, so a line with
         // inline code must not grow to fit them.
-        window.update(|_, window, cx| {
+        cx.update(|window, cx| {
             let layout = layout_flow(&items, &[None], &style, None, window, cx);
             assert_eq!(layout.size.height, window.pixel_snap(px(30.)));
         });
@@ -3879,11 +3871,11 @@ mod tests {
     #[test]
     fn inline_code_style_keeps_equal_size_prose_separate_and_measures_its_box() {
         use super::super::inline::test_fonts::{BODY, MONO, WideMonoTextSystem};
-        use gpui::{Empty, HighlightStyle, TestApp, rems};
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        use gpui::{HighlightStyle, rems};
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         for rem_size in [px(14.), px(28.)] {
-            window.update(|_, window, cx| {
+            cx.update(|window, cx| {
                 window.set_rem_size(rem_size);
                 let text_style = TextStyle {
                     font_family: BODY.into(),
@@ -3972,10 +3964,10 @@ mod tests {
     #[test]
     fn inline_code_size_is_relative_and_uses_the_native_body_baseline() {
         use super::super::inline::test_fonts::{BODY, MONO, WideMonoTextSystem};
-        use gpui::{Empty, HighlightStyle, TestApp};
+        use gpui::HighlightStyle;
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         // These are the 16px body size and the example-markdown preview's
         // 1.25x/1.5x inherited text-size zooms.
         for body_size in [16., 20., 24.] {
@@ -3995,7 +3987,7 @@ mod tests {
                     ),
                 )]),
             }];
-            window.update(|_, window, cx| {
+            cx.update(|window, cx| {
                 let layout = layout_flow(&items, &[None], &style, None, window, cx);
                 let text_fragments = layout
                     .fragments
@@ -4091,7 +4083,6 @@ mod tests {
     fn superscript_and_subscript_layout_relative_to_body_baseline() {
         use super::super::inline::test_fonts::{BODY, WideMonoTextSystem};
         use super::super::node::{NodeContext, TextMark, mark_highlight};
-        use gpui::{Empty, TestApp};
 
         fn painted_glyph_baseline(
             window: &mut Window,
@@ -4115,8 +4106,8 @@ mod tests {
             (baseline, top, bottom)
         }
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         let node_cx = NodeContext::default();
         for body_size in [16., 20., 24.] {
             let style = TextStyle {
@@ -4129,7 +4120,7 @@ mod tests {
                 ("H2O", 1..2, TextMark::default().subscript(), false),
             ];
             for (text, script_range, mark, above) in cases {
-                window.update(|_, window, cx| {
+                cx.update(|window, cx| {
                     let highlight = mark_highlight(&mark, &node_cx, cx);
                     let items = vec![MeasureItem::Text {
                         text: text.into(),
@@ -4208,12 +4199,11 @@ mod tests {
     fn adjacent_superscript_and_subscript_shift_in_opposite_directions() {
         use super::super::inline::test_fonts::{BODY, WideMonoTextSystem};
         use super::super::node::{NodeContext, TextMark, mark_highlight};
-        use gpui::{Empty, TestApp};
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         let node_cx = NodeContext::default();
-        window.update(|_, window, cx| {
+        cx.update(|window, cx| {
             let style = TextStyle {
                 font_family: BODY.into(),
                 font_size: AbsoluteLength::Pixels(px(16.)),
@@ -4266,7 +4256,6 @@ mod tests {
     fn wrapped_superscript_stays_above_each_lines_body_baseline() {
         use super::super::inline::test_fonts::{BODY, WideMonoTextSystem};
         use super::super::node::{NodeContext, TextMark, mark_highlight};
-        use gpui::{Empty, TestApp};
 
         fn glyph_baseline(
             window: &mut Window,
@@ -4286,8 +4275,8 @@ mod tests {
             origin_y + (box_size.height - shaped.ascent - shaped.descent) / 2. + shaped.ascent
         }
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         let node_cx = NodeContext::default();
         let font_size = px(16.);
         let style = TextStyle {
@@ -4295,7 +4284,7 @@ mod tests {
             font_size: AbsoluteLength::Pixels(font_size),
             ..Default::default()
         };
-        window.update(|_, window, cx| {
+        cx.update(|window,cx| {
             let superscript = mark_highlight(&TextMark::default().superscript(), &node_cx, cx);
             let body_line_height = plain_line_height(&style, window.rem_size(), window);
             let body_line = shape_line(
@@ -4395,10 +4384,9 @@ mod tests {
     #[test]
     fn hanging_punctuation_does_not_split_inline_code_element_or_panic_on_cjk() {
         use super::super::inline::test_fonts::{BODY, WideMonoTextSystem};
-        use gpui::{Empty, TestApp};
 
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
-        let mut window = app.open_window(|_, _| Empty);
+        let mut app = WideMonoTextSystem::app();
+        let mut cx = app.add_empty_window();
         let style = TextStyle {
             font_family: BODY.into(),
             font_size: AbsoluteLength::Pixels(px(10.)),
@@ -4406,9 +4394,8 @@ mod tests {
         };
         let source = "prefixword_long `. bar_code`与))))))))";
         let items = vec![marked_text(source)];
-        let layout = window.update(|_, window, cx| {
-            layout_flow(&items, &[None], &style, Some(px(100.)), window, cx)
-        });
+        let layout = cx
+            .update(|window, cx| layout_flow(&items, &[None], &style, Some(px(100.)), window, cx));
         let reconstructed: String = layout
             .fragments
             .iter()

@@ -66,7 +66,7 @@ fn inline_virtual_resource_growth_remeasures_all_blocks_and_preserves_copy(
 ) {
     cx.update(crate::init);
     let prepared = Arc::new(AtomicUsize::new(16));
-    let (root, cx) = cx.add_window_view(|_, cx| VirtualInlineRoot {
+    let (root, cx) = &mut cx.add_window_view(|_, cx| VirtualInlineRoot {
         view: cx.new(|cx| TextViewState::markdown(&document(), cx)),
         prepared_size: prepared.clone(),
         font_scale: 1.,
@@ -135,7 +135,7 @@ fn inline_virtual_resource_growth_remeasures_all_blocks_and_preserves_copy(
 #[gpui::test]
 fn inline_virtual_font_and_rem_zoom_remeasure_offscreen_blocks(cx: &mut TestAppContext) {
     cx.update(crate::init);
-    let (root, cx) = cx.add_window_view(|_, cx| VirtualInlineRoot {
+    let (root, cx) = &mut cx.add_window_view(|_, cx| VirtualInlineRoot {
         view: cx.new(|cx| TextViewState::markdown(&document(), cx)),
         prepared_size: Arc::new(AtomicUsize::new(40)),
         font_scale: 1.,

@@ -2,7 +2,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use gpui::{
     AnyElement, App, AppContext, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, TestAppContext, VisualTestContext, Window, div, px,
+    Styled as _, TestAppContext, Window, div, px,
 };
 
 use gpui_base::TestTextExt as _;
@@ -81,7 +81,7 @@ fn test_diff_builder(cx: &mut TestAppContext) {
     assert!(compatibility.notice.is_some());
     assert!(compatibility.annotation_content.is_some());
 
-    let window = cx.add_empty_window();
+    let mut window = cx.add_empty_window();
     window.update(|window, cx| {
         let render = diff.header.content.as_ref().unwrap();
         let _ = render(&document, window, cx);
@@ -116,7 +116,7 @@ impl Render for Host {
 
 /// The text painted into a window showing the diff.
 fn painted_texts(cx: &mut TestAppContext, state: Entity<DiffState>) -> Vec<String> {
-    let (_, cx): (_, &mut VisualTestContext) = cx.add_window_view({
+    let (_, mut cx) = cx.add_window_view({
         let state = state.clone();
         move |_, _| Host { state }
     });
@@ -193,8 +193,7 @@ fn painted_texts_with_notice(
     state: Entity<DiffState>,
     notice: NoticeRenderer,
 ) -> Vec<String> {
-    let (_, cx): (_, &mut VisualTestContext) =
-        cx.add_window_view(move |_, _| NoticeHost { state, notice });
+    let (_, mut cx) = cx.add_window_view(move |_, _| NoticeHost { state, notice });
     for _ in 0..3 {
         cx.run_until_parked();
         cx.update(|window, cx| {

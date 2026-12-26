@@ -64,15 +64,15 @@ fn draw(cx: &mut VisualTestContext) {
     });
 }
 
-struct Stage<'a> {
+struct Stage {
     state: Entity<DiffState>,
     hovered: Heard,
     text_clicks: Rc<RefCell<Vec<(usize, usize)>>>,
     line_clicks: Rc<RefCell<Vec<usize>>>,
-    cx: &'a mut VisualTestContext,
+    cx: VisualTestContext,
 }
 
-fn stage(cx: &mut TestAppContext, claim: bool) -> Stage<'_> {
+fn stage(cx: &mut TestAppContext, claim: bool) -> Stage {
     cx.update(crate::init);
     let state = cx.new(|cx| {
         DiffState::new(
@@ -87,7 +87,7 @@ fn stage(cx: &mut TestAppContext, claim: bool) -> Stage<'_> {
     let hovered = Heard::default();
     let text_clicks = Rc::default();
     let line_clicks = Rc::default();
-    let (_, cx) = cx.add_window_view({
+    let (_, cx) = &mut cx.add_window_view({
         let (state, hovered) = (state.clone(), hovered.clone());
         let (text_clicks, line_clicks) = (Rc::clone(&text_clicks), Rc::clone(&line_clicks));
         move |_, _| Host {
@@ -106,13 +106,13 @@ fn stage(cx: &mut TestAppContext, claim: bool) -> Stage<'_> {
         hovered,
         text_clicks,
         line_clicks,
-        cx,
+        cx: cx.clone(),
     }
 }
 
 /// A point inside the first painted run of the modified side's `line_ix`,
 /// `inset` from its left edge, and one past the run's right edge.
-fn points(stage: &mut Stage<'_>, line_ix: usize, inset: Pixels) -> (Point<Pixels>, Point<Pixels>) {
+fn points(stage: &mut Stage, line_ix: usize, inset: Pixels) -> (Point<Pixels>, Point<Pixels>) {
     let state = stage.state.clone();
     let bounds = stage.cx.update(|_, cx| {
         state
@@ -165,7 +165,7 @@ fn a_modifier_alone_reports_the_character_again(cx: &mut TestAppContext) {
     stage
         .cx
         .update(|window, cx| state.read(cx).focus_handle(cx).focus(window, cx));
-    draw(stage.cx);
+    draw(&mut stage.cx);
 
     stage
         .cx
@@ -251,7 +251,7 @@ fn a_selected_lines_button_annotates_the_whole_selection(cx: &mut TestAppContext
         cx.new(|cx| DiffState::new([fixture::modified("file.rs", "", "one\ntwo\nthree\n")], cx));
     let added = Rc::new(RefCell::new(Vec::new()));
     // Root paints the window's text selection, which a press clears.
-    let (_, cx) = cx.add_window_view({
+    let (_, cx) = &mut cx.add_window_view({
         let (state, added) = (state.clone(), added.clone());
         move |window, cx| {
             let view = cx.new(|_| Annotating { state, added });

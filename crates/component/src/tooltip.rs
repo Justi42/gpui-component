@@ -450,8 +450,9 @@ mod tests {
     use gpui::{
         AppContext as _, Context, Entity, InputEvent as _, InteractiveElement as _, IntoElement,
         MouseButton, MouseMoveEvent, MouseUpEvent, ParentElement as _, Render,
-        StatefulInteractiveElement as _, Styled as _, TestAppContext, VisualTestContext, Window,
-        div, point, prelude::FluentBuilder as _, px,
+        StatefulInteractiveElement as _, Styled as _, TestAppContext,
+        TestForegroundExecutorExt as _, VisualTestContext, Window, div, point,
+        prelude::FluentBuilder as _, px,
     };
 
     use super::{ManagedTooltipExt as _, SLIDE_DURATION};
@@ -555,7 +556,7 @@ mod tests {
 
     /// Lets any show delay or grace period run out, then draws.
     fn wait(cx: &mut VisualTestContext) {
-        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.advance_clock(Duration::from_secs(1));
         cx.run_until_parked();
         draw(cx);
     }
@@ -703,7 +704,7 @@ mod tests {
                 None,
                 Default::default(),
             );
-            cx.executor().advance_clock(Duration::from_millis(100));
+            cx.advance_clock(Duration::from_millis(100));
             cx.run_until_parked();
             cx.simulate_mouse_move(
                 point(px(50. + destination as f32 * 100.), px(25.)),
@@ -1147,12 +1148,14 @@ mod tests {
 
         cx.simulate_mouse_move(point(px(250.), px(25.)), None, Default::default());
         wait(&mut cx);
+        // The first frame started the enter transition.
+        wait(&mut cx);
         let short = painted_width(&mut cx, 0);
 
         cx.simulate_mouse_move(point(px(350.), px(25.)), None, Default::default());
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let start = painted_width(&mut cx, 1);
-        cx.executor().advance_clock(SLIDE_DURATION / 2);
+        cx.advance_clock(SLIDE_DURATION / 2);
         let middle = painted_width(&mut cx, 1);
         wait(&mut cx);
         let long = painted_width(&mut cx, 1);
@@ -1188,10 +1191,12 @@ mod tests {
 
         cx.simulate_mouse_move(point(px(250.), px(25.)), None, Default::default());
         wait(&mut cx);
+        // The first frame started the enter transition.
+        wait(&mut cx);
         let short = painted_width(&mut cx, 0);
 
         cx.simulate_mouse_move(point(px(350.), px(25.)), None, Default::default());
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let start = painted_width(&mut cx, 1);
         wait(&mut cx);
         let long = painted_width(&mut cx, 1);

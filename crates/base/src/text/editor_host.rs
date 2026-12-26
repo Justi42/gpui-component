@@ -876,7 +876,7 @@ mod tests {
     ) -> (HashMap<u64, LeafGeometry>, R) {
         cx.update(crate::init);
         let out = Geometries::default();
-        let (_, vcx) = cx.add_window_view({
+        let (_, vcx) = &mut cx.add_window_view({
             let out = out.clone();
             move |_, _| Host {
                 blocks,
@@ -919,7 +919,7 @@ mod tests {
     fn render_local_foregrounds_keep_reused_leaf_geometry(cx: &mut TestAppContext) {
         cx.update(crate::init);
         let out = Geometries::default();
-        let (host, vcx) = cx.add_window_view({
+        let (host, vcx) = &mut cx.add_window_view({
             let out = out.clone();
             move |_, cx| {
                 let mut mixed = plain("a中😀").with_leaf_key(2);
@@ -1319,7 +1319,7 @@ mod tests {
     fn geometry_is_an_immutable_snapshot(cx: &mut TestAppContext) {
         cx.update(crate::init);
         let out = Geometries::default();
-        let (host, vcx) = cx.add_window_view({
+        let (host, vcx) = &mut cx.add_window_view({
             let out = out.clone();
             move |_, _| Host {
                 blocks: vec![BlockNode::Paragraph(
@@ -1417,7 +1417,7 @@ mod tests {
             BlockNode::Paragraph(plain("unkeyed")),
             BlockNode::Paragraph(mixed.with_leaf_key(2)),
         ];
-        let (_, vcx) = cx.add_window_view({
+        let (_, vcx) = &mut cx.add_window_view({
             let sink: Rc<dyn EditorSink> = recorder.clone();
             move |_, _| Host {
                 blocks,

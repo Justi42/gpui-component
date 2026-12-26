@@ -67,7 +67,7 @@ fn content_color(
     build: impl Fn(TextColor) -> AnyElement + 'static,
 ) -> Hsla {
     let color = Rc::new(Cell::new(None));
-    let (_, cx) = cx.add_window_view({
+    let (_, cx) = &mut cx.add_window_view({
         let color = color.clone();
         move |_, _| Harness {
             build: Box::new(build),

@@ -556,7 +556,7 @@ mod tests {
     fn unstyled_popover_owns_pointer_open_and_outside_dismiss(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
         let changes = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let changes = changes.clone();
             move |_, _| PopoverHarness {
                 changes,
@@ -620,7 +620,7 @@ mod tests {
     #[gpui::test]
     fn a_press_in_a_nested_popup_keeps_the_popover_open(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| NestedPopoverHarness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| NestedPopoverHarness);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         cx.simulate_click(point(px(20.), px(10.)), Default::default());
@@ -663,7 +663,7 @@ mod tests {
     #[gpui::test]
     fn default_open_renders_content_without_activation(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| PopoverHarness {
+        let (_, cx) = &mut cx.add_window_view(|_, _| PopoverHarness {
             changes: Rc::new(RefCell::new(Vec::new())),
             default_open: true,
         });
@@ -730,7 +730,7 @@ mod tests {
     fn an_open_popover_tells_its_trigger_it_is_open_not_selected(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
         let calls = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let calls = calls.clone();
             move |_, _| RecordingTriggerHarness { calls }
         });
@@ -754,7 +754,7 @@ mod tests {
     #[gpui::test]
     fn keyboard_activation_opens_the_popover(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|_, cx| KeyboardPopoverHarness {
+        let (view, cx) = &mut cx.add_window_view(|_, cx| KeyboardPopoverHarness {
             trigger_focus: cx.focus_handle(),
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));

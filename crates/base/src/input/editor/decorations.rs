@@ -1152,7 +1152,7 @@ mod tests {
         use crate::input::InputExtras as _;
 
         cx.update(crate::init);
-        let (state, cx) = cx.add_window_view(|window, cx| {
+        let (state, cx) = &mut cx.add_window_view(|window, cx| {
             crate::input::TextareaState::new(window, cx).default_value("héllo world")
         });
         let bold = HighlightStyle {
@@ -1210,7 +1210,7 @@ mod tests {
         use crate::input::InputExtras as _;
 
         cx.update(crate::init);
-        let (state, cx) = cx.add_window_view(|window, cx| {
+        let (state, cx) = &mut cx.add_window_view(|window, cx| {
             crate::input::InputState::new(window, cx).default_value("héllo world")
         });
         let red = HighlightStyle {

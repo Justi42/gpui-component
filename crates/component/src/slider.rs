@@ -412,7 +412,7 @@ mod tests {
     fn harness(
         cx: &mut TestAppContext,
         disabled: bool,
-    ) -> (&mut gpui::VisualTestContext, Entity<SliderState>) {
+    ) -> (gpui::VisualTestContext, Entity<SliderState>) {
         harness_at(cx, disabled, 0.)
     }
 
@@ -420,13 +420,13 @@ mod tests {
         cx: &mut TestAppContext,
         disabled: bool,
         value: f32,
-    ) -> (&mut gpui::VisualTestContext, Entity<SliderState>) {
+    ) -> (gpui::VisualTestContext, Entity<SliderState>) {
         cx.update(crate::theme::init);
         let state = cx.new(|_| SliderState::new().default_value(value));
         let result = state.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| Harness { state, disabled });
+        let (_, cx) = &mut cx.add_window_view(move |_, _| Harness { state, disabled });
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, result)
+        (cx.clone(), result)
     }
 
     /// The end thumb's size, and how far its center stands from the slider
@@ -450,11 +450,11 @@ mod tests {
     #[gpui::test]
     fn disabled_slider_keeps_its_thumb_on_the_value(cx: &mut TestAppContext) {
         let enabled = {
-            let (cx, state) = harness_at(cx, false, 40.);
+            let (cx, state) = &mut harness_at(cx, false, 40.);
             cx.update(|window, _| end_thumb(window, &state))
         };
         let disabled = {
-            let (cx, state) = harness_at(cx, true, 40.);
+            let (cx, state) = &mut harness_at(cx, true, 40.);
             cx.update(|window, _| end_thumb(window, &state))
         };
         assert_eq!(
@@ -465,7 +465,7 @@ mod tests {
 
     #[gpui::test]
     fn pointer_updates_the_migrated_state(cx: &mut TestAppContext) {
-        let (cx, state) = harness(cx, false);
+        let (cx, state) = &mut harness(cx, false);
         cx.simulate_click(point(px(50.), px(12.)), Modifiers::default());
         cx.update(|_, cx| assert!((state.read(cx).value().end() - 50.).abs() < 1.));
     }
@@ -481,7 +481,7 @@ mod tests {
 
     #[gpui::test]
     fn tab_reaches_the_slider_and_keys_step_it(cx: &mut TestAppContext) {
-        let (cx, state) = harness(cx, false);
+        let (cx, state) = &mut harness(cx, false);
         tab_then_press(cx, "right right");
         cx.update(|_, cx| assert_eq!(state.read(cx).value(), SliderValue::Single(2.)));
         cx.simulate_keystrokes("end");
@@ -490,14 +490,14 @@ mod tests {
 
     #[gpui::test]
     fn tab_skips_a_disabled_slider(cx: &mut TestAppContext) {
-        let (cx, state) = harness(cx, true);
+        let (cx, state) = &mut harness(cx, true);
         tab_then_press(cx, "right end");
         cx.update(|_, cx| assert_eq!(state.read(cx).value(), SliderValue::Single(0.)));
     }
 
     #[gpui::test]
     fn disabled_slider_is_inert(cx: &mut TestAppContext) {
-        let (cx, state) = harness(cx, true);
+        let (cx, state) = &mut harness(cx, true);
         cx.simulate_click(point(px(50.), px(12.)), Modifiers::default());
         cx.update(|_, cx| assert_eq!(state.read(cx).value(), SliderValue::Single(0.)));
     }

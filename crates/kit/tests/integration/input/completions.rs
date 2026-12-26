@@ -627,8 +627,7 @@ fn manual_completion_cancels_pending_inline_debounce(cx: &mut TestAppContext) {
         state.lsp_mut().completion_provider = Some(fixture.provider.clone())
     });
     fixture.show_completions(cx);
-    cx.background_executor
-        .advance_clock(std::time::Duration::from_millis(1));
+    cx.advance_clock(std::time::Duration::from_millis(1));
     fixture.settle(cx);
     assert!(inline.requests.borrow().is_empty());
     fixture.press("enter", cx);
@@ -1699,8 +1698,7 @@ fn inline_fixture(cx: &mut TestAppContext, fail: bool) -> (Fixture, Rc<InlineSug
     });
     fixture.input("p", cx);
     // Advance the deterministic executor clock; never sleep or wait on wall time.
-    cx.background_executor
-        .advance_clock(std::time::Duration::from_millis(1));
+    cx.advance_clock(std::time::Duration::from_millis(1));
     fixture.settle(cx);
     assert_eq!(*provider.requests.borrow(), vec![("p".into(), 1)]);
     fixture.assert_editor("p", cx);

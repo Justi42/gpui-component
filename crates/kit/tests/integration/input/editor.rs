@@ -1517,7 +1517,10 @@ fn visual_end_does_not_scroll_a_fully_visible_wrapped_editor_row(cx: &mut TestAp
             px(480.) - state.read(cx).input_bounds().size.height + line_height * 2.
         })
         .unwrap();
-    cx.simulate_window_resize(handle.into(), size(px(800.), height));
+    cx.platform()
+        .window(handle.into())
+        .expect("open window")
+        .simulate_resize(size(px(800.), height));
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         window.click(("input", state.entity_id()), cx);

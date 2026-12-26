@@ -142,7 +142,7 @@ mod tests {
 
     #[gpui::test]
     fn clamps_and_projects_numeric_accessibility(cx: &mut gpui::TestAppContext) {
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.update(|window, cx| {
             let mut node = accesskit::Node::new(Role::ProgressIndicator);
             Progress::new("progress")
@@ -159,7 +159,7 @@ mod tests {
 
     #[gpui::test]
     fn non_finite_values_clamp_to_the_range(cx: &mut gpui::TestAppContext) {
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.update(|window, cx| {
             for (value, expected) in [
                 (f32::NAN, 0.),
@@ -184,7 +184,7 @@ mod tests {
 
     #[gpui::test]
     fn indeterminate_progress_omits_numeric_value(cx: &mut gpui::TestAppContext) {
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.update(|window, cx| {
             let mut node = accesskit::Node::new(Role::ProgressIndicator);
             Progress::new("loading")
@@ -200,7 +200,7 @@ mod tests {
 
     #[gpui::test]
     fn progress_projects_its_accessible_name(cx: &mut gpui::TestAppContext) {
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.update(|window, cx| {
             let mut node = accesskit::Node::new(Role::ProgressIndicator);
             Progress::new("download")

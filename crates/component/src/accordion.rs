@@ -457,7 +457,7 @@ mod tests {
     #[gpui::test]
     fn expanded_panel_keeps_content_between_its_header_and_the_next_item(cx: &mut TestAppContext) {
         cx.update(crate::theme::init);
-        let (_, cx) = cx.add_window_view(|_, _| Harness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| Harness);
         cx.update(|window, cx| crate::test_redraw(window, cx));
 
         let first = cx.debug_bounds("first-title").unwrap();
@@ -491,7 +491,7 @@ mod tests {
     #[gpui::test]
     fn settled_closed_panel_unmounts_its_content(cx: &mut TestAppContext) {
         cx.update(crate::theme::init);
-        let (view, cx) = cx.add_window_view(|_, _| Toggle(false));
+        let (view, cx) = &mut cx.add_window_view(|_, _| Toggle(false));
         assert_eq!(content_height(cx), None);
 
         view.update(cx, |view, cx| {
@@ -500,7 +500,7 @@ mod tests {
         });
         assert_eq!(content_height(cx), Some(px(60.)));
         for _ in 0..100 {
-            cx.executor().advance_clock(Duration::from_millis(16));
+            cx.advance_clock(Duration::from_millis(16));
             assert_eq!(content_height(cx), Some(px(60.)));
         }
 
@@ -513,7 +513,7 @@ mod tests {
         while content_height(cx).is_some() {
             closing_frames += 1;
             assert!(closing_frames < 100, "closed content stayed mounted");
-            cx.executor().advance_clock(Duration::from_millis(16));
+            cx.advance_clock(Duration::from_millis(16));
         }
         assert!(
             closing_frames > 1,
@@ -556,7 +556,7 @@ mod tests {
     fn reopening_an_unmounted_panel_starts_collapsed(cx: &mut TestAppContext) {
         cx.update(crate::theme::init);
         let next_y = Rc::new(RefCell::new(Vec::new()));
-        let (view, cx) = cx.add_window_view({
+        let (view, cx) = &mut cx.add_window_view({
             let next_y = next_y.clone();
             move |_, _| Reopen { open: true, next_y }
         });
@@ -568,7 +568,7 @@ mod tests {
             cx.notify();
         });
         for _ in 0..100 {
-            cx.executor().advance_clock(Duration::from_millis(16));
+            cx.advance_clock(Duration::from_millis(16));
             cx.update(|window, cx| crate::test_redraw(window, cx));
         }
         let closed = *next_y.borrow().last().unwrap();
@@ -614,15 +614,15 @@ mod tests {
     fn keyboard_harness(
         cx: &mut TestAppContext,
         disabled: bool,
-    ) -> (Rc<RefCell<Vec<usize>>>, &mut gpui::VisualTestContext) {
+    ) -> (Rc<RefCell<Vec<usize>>>, gpui::VisualTestContext) {
         cx.update(crate::theme::init);
         let toggled = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let toggled = toggled.clone();
             move |_, _| KeyboardHarness { disabled, toggled }
         });
         cx.update(|window, cx| crate::test_redraw(window, cx));
-        (toggled, cx)
+        (toggled, cx.clone())
     }
 
     /// Press and release `key` on the focused element. `dispatch_keystroke`
@@ -642,7 +642,7 @@ mod tests {
     /// Enter or Space then toggles it exactly like a click.
     #[gpui::test]
     fn a_header_is_a_keyboard_focus_stop_and_toggles(cx: &mut TestAppContext) {
-        let (toggled, cx) = keyboard_harness(cx, false);
+        let (toggled, cx) = &mut keyboard_harness(cx, false);
 
         cx.update(|window, cx| window.focus_next(cx));
         cx.update(|window, cx| {
@@ -660,7 +660,7 @@ mod tests {
     /// A disabled item's header is skipped by Tab and stays inert.
     #[gpui::test]
     fn a_disabled_header_is_not_a_keyboard_focus_stop(cx: &mut TestAppContext) {
-        let (toggled, cx) = keyboard_harness(cx, true);
+        let (toggled, cx) = &mut keyboard_harness(cx, true);
 
         cx.update(|window, cx| window.focus_next(cx));
         cx.update(|window, cx| assert!(window.focused(cx).is_none()));
@@ -673,7 +673,7 @@ mod tests {
     /// draws no ring.
     #[gpui::test]
     fn a_keyboard_focused_header_shows_a_focus_ring(cx: &mut TestAppContext) {
-        let (_, cx) = keyboard_harness(cx, false);
+        let (_, cx) = &mut keyboard_harness(cx, false);
 
         cx.update(|window, cx| window.focus_next(cx));
         cx.update(|window, cx| crate::test_redraw(window, cx));
@@ -718,7 +718,7 @@ mod tests {
     fn a_closed_panel_with_reduced_motion_is_not_in_tab_order(cx: &mut TestAppContext) {
         cx.update(crate::theme::init);
         cx.update(|cx| cx.set_reduce_motion(true));
-        let (view, cx) = cx.add_window_view(|_, cx| ReducedMotionHarness {
+        let (view, cx) = &mut cx.add_window_view(|_, cx| ReducedMotionHarness {
             open: false,
             inner: cx.focus_handle(),
         });
@@ -774,7 +774,7 @@ mod tests {
     #[cfg(not(feature = "gpui-fast"))]
     #[gpui::test]
     fn a_keyboard_focused_header_paints_its_whole_focus_ring(cx: &mut TestAppContext) {
-        let (_, cx) = keyboard_harness(cx, false);
+        let (_, cx) = &mut keyboard_harness(cx, false);
 
         cx.update(|window, cx| window.focus_next(cx));
         cx.simulate_keystrokes("down");

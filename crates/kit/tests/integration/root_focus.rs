@@ -75,6 +75,7 @@ fn tab_reaches_the_controls_again_after_the_focused_one_goes_away(cx: &mut TestA
         controls.show_middle = false;
         cx.notify();
     });
+    cx.run_until_parked_with_frame();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         window.render_frame(cx);

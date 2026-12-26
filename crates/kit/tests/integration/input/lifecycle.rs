@@ -327,7 +327,7 @@ fn focus_and_blur_events_fire_once_per_transition_across_all_controls(cx: &mut T
             window.click(ids[ix].clone(), cx);
         })
         .unwrap();
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         expected[ix][0] += 1;
         assert_eq!(
             fields.read_with(cx, |fields, _| fields.focus_events),
@@ -344,7 +344,7 @@ fn focus_and_blur_events_fire_once_per_transition_across_all_controls(cx: &mut T
             assert_eq!(window.find(ids[ix].clone()).focused(), Some(true));
         })
         .unwrap();
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(
             fields.read_with(cx, |fields, _| fields.focus_events),
             expected
@@ -352,7 +352,7 @@ fn focus_and_blur_events_fire_once_per_transition_across_all_controls(cx: &mut T
 
         cx.update_window(handle.into(), |_, window, cx| window.blur(cx))
             .unwrap();
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         expected[ix][1] += 1;
         assert_eq!(
             fields.read_with(cx, |fields, _| fields.focus_events),

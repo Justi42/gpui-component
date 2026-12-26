@@ -264,7 +264,7 @@ mod tests {
     /// stretch. The asymmetry is deliberate but easy to trip over, so lock it.
     #[gpui::test]
     fn h_flex_centers_and_v_flex_stretches_on_the_cross_axis(cx: &mut TestAppContext) {
-        let (_, cx) = cx.add_window_view(|_, _| CrossAxisTest);
+        let (_, cx) = &mut cx.add_window_view(|_, _| CrossAxisTest);
         cx.run_until_parked();
         cx.update(|window, cx| {
             _ = window.draw(cx);

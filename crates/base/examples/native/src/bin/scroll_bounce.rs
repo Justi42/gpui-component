@@ -180,7 +180,7 @@ mod tests {
     #[gpui::test]
     fn mouse_drag_scrolls_and_stretches_the_example_list(cx: &mut TestAppContext) {
         cx.update(gpui_base::init);
-        let (view, cx) = cx.add_window_view(|_, _| Example {
+        let (view, cx) = &mut cx.add_window_view(|_, _| Example {
             list: ListState::new(120, ListAlignment::Top, px(200.)).measure_all(),
             short: ScrollHandle::new(),
             enabled: true,

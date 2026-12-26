@@ -95,9 +95,9 @@ fn check_disabled_focus(cx: &mut TestAppContext, control: Control) {
             disabled: false,
             changes: 0,
         });
-        let (_, cx) = cx.add_window_view(|window, cx| Root::new(controls.clone(), window, cx));
+        let (_, cx) = &mut cx.add_window_view(|window, cx| Root::new(controls.clone(), window, cx));
         cx.update(|window, _| window.activate_window());
-        cx.executor().run_until_parked();
+        cx.run_until_parked();
         cx.update(|window, cx| {
             window.draw(cx).clear(cx);
             handles[0].focus(window, cx);

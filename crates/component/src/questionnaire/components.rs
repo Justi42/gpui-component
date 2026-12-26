@@ -1476,9 +1476,9 @@ mod tests {
         cx: &mut TestAppContext,
         items: Vec<QuestionnaireItemDefinition>,
         shortcuts: Option<QuestionnaireShortcutMode>,
-    ) -> (&mut VisualTestContext, Entity<QuestionnaireState>) {
+    ) -> (VisualTestContext, Entity<QuestionnaireState>) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(move |_, cx| {
+        let (view, cx) = &mut cx.add_window_view(move |_, cx| {
             let state = cx.new(|cx| {
                 let state = QuestionnaireState::new(items, cx).unwrap();
                 match shortcuts {
@@ -1497,15 +1497,15 @@ mod tests {
             let focus_handle = state.read(cx).focus_handle().clone();
             focus_handle.focus(window, cx);
         });
-        (cx, state)
+        (cx.clone(), state)
     }
 
     fn input_visual_harness(
         cx: &mut TestAppContext,
         multiple: bool,
-    ) -> (&mut VisualTestContext, Entity<QuestionnaireState>) {
+    ) -> (VisualTestContext, Entity<QuestionnaireState>) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(move |window, cx| {
+        let (view, cx) = &mut cx.add_window_view(move |window, cx| {
             let input = cx.new(|cx| crate::input::InputState::new(window, cx));
             let state = cx.new(|cx| {
                 QuestionnaireState::new(
@@ -1531,15 +1531,15 @@ mod tests {
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let state = cx.update(|_, cx| view.read(cx).state.clone());
-        (cx, state)
+        (cx.clone(), state)
     }
 
     fn actions_visual_harness(
         cx: &mut TestAppContext,
         override_skip_margin: bool,
-    ) -> (&mut VisualTestContext, Entity<QuestionnaireState>) {
+    ) -> (VisualTestContext, Entity<QuestionnaireState>) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|_, cx| {
+        let (view, cx) = &mut cx.add_window_view(|_, cx| {
             let state = cx.new(|cx| {
                 QuestionnaireState::new(
                     vec![
@@ -1560,7 +1560,7 @@ mod tests {
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let state = cx.update(|_, cx| view.read(cx).state.clone());
-        (cx, state)
+        (cx.clone(), state)
     }
 
     fn focus_input(cx: &mut VisualTestContext, state: &Entity<QuestionnaireState>, item: &str) {
@@ -1586,7 +1586,7 @@ mod tests {
 
     #[gpui::test]
     fn single_choice_group_reports_the_radio_total(cx: &mut TestAppContext) {
-        let (cx, _) = input_visual_harness(cx, false);
+        let (cx, _) = &mut input_visual_harness(cx, false);
         cx.simulate_accessibility_activation();
         let json = cx.update(|window, cx| {
             window.draw(cx).clear(cx);
@@ -1608,7 +1608,7 @@ mod tests {
     #[gpui::test]
     fn progress_projects_numeric_accessibility(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.update(|window, cx| {
             let state = cx.new(|cx| {
                 QuestionnaireState::new(
@@ -1637,7 +1637,7 @@ mod tests {
 
     #[gpui::test]
     fn actions_stay_inside_questionnaire_width(cx: &mut TestAppContext) {
-        let (cx, state) = actions_visual_harness(cx, false);
+        let (cx, state) = &mut actions_visual_harness(cx, false);
         let entity_id = state.entity_id();
         let root_id = Box::leak(format!("questionnaire-{entity_id}-root").into_boxed_str());
         let actions_id = Box::leak(format!("questionnaire-{entity_id}-actions").into_boxed_str());
@@ -1687,7 +1687,7 @@ mod tests {
 
     #[gpui::test]
     fn action_instance_style_overrides_default_trailing_anchor(cx: &mut TestAppContext) {
-        let (cx, state) = actions_visual_harness(cx, true);
+        let (cx, state) = &mut actions_visual_harness(cx, true);
         let entity_id = state.entity_id();
         let actions_id = Box::leak(format!("questionnaire-{entity_id}-actions").into_boxed_str());
         let previous_id = Box::leak(format!("questionnaire-{entity_id}-Previous").into_boxed_str());
@@ -1744,7 +1744,7 @@ mod tests {
         part_size: Option<Size>,
     ) -> gpui::Bounds<gpui::Pixels> {
         cx.update(crate::init);
-        let (_view, cx) = cx.add_window_view(move |_, cx| {
+        let (_view, cx) = &mut cx.add_window_view(move |_, cx| {
             let state = cx.new(|cx| {
                 QuestionnaireState::new(
                     vec![
@@ -1784,7 +1784,7 @@ mod tests {
 
     #[gpui::test]
     fn shortcut_guards_held_keys_before_activation(cx: &mut TestAppContext) {
-        let (cx, state) = visual_harness(
+        let (cx, state) = &mut visual_harness(
             cx,
             vec![
                 QuestionnaireItemDefinition::new("choice", "Choice")
@@ -1821,7 +1821,7 @@ mod tests {
 
     #[gpui::test]
     fn root_keyboard_preserves_navigation_and_radio_semantics(cx: &mut TestAppContext) {
-        let (cx, state) = visual_harness(
+        let (cx, state) = &mut visual_harness(
             cx,
             vec![
                 QuestionnaireItemDefinition::new("first", "First")
@@ -1873,7 +1873,7 @@ mod tests {
 
     #[gpui::test]
     fn empty_input_enter_stays_put_and_arrows_move_to_answers(cx: &mut TestAppContext) {
-        let (cx, state) = input_visual_harness(cx, false);
+        let (cx, state) = &mut input_visual_harness(cx, false);
         focus_input(cx, &state, "first");
 
         simulate_key(cx, "enter", false, false);
@@ -1960,7 +1960,7 @@ mod tests {
 
     #[gpui::test]
     fn filled_group_input_keeps_text_editing_directions(cx: &mut TestAppContext) {
-        let (cx, state) = input_visual_harness(cx, true);
+        let (cx, state) = &mut input_visual_harness(cx, true);
         cx.update(|window, cx| {
             state
                 .update(cx, |state, cx| {
@@ -2049,12 +2049,12 @@ mod tests {
     fn choose_harness(
         cx: &mut TestAppContext,
     ) -> (
-        &mut VisualTestContext,
+        VisualTestContext,
         Entity<ChooseHarness>,
         Entity<QuestionnaireState>,
     ) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|window, cx| {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| {
             let input = cx.new(|cx| crate::input::InputState::new(window, cx));
             let state = cx.new(|cx| {
                 QuestionnaireState::new(
@@ -2095,13 +2095,12 @@ mod tests {
             let focus_handle = state.read(cx).focus_handle().clone();
             focus_handle.focus(window, cx);
         });
-        (cx, view, state)
+        (cx.clone(), view.clone(), state)
     }
 
     /// Past the hold a newly chosen single answer keeps before confirming.
     fn wait_out_hold(cx: &mut VisualTestContext) {
-        cx.executor()
-            .advance_clock(std::time::Duration::from_millis(200));
+        cx.advance_clock(std::time::Duration::from_millis(200));
         cx.run_until_parked();
         cx.update(|window, cx| window.draw(cx).clear(cx));
     }
@@ -2154,7 +2153,7 @@ mod tests {
 
     #[gpui::test]
     fn clicking_a_single_choice_shows_it_then_advances(cx: &mut TestAppContext) {
-        let (cx, view, state) = choose_harness(cx);
+        let (cx, view, state) = &mut choose_harness(cx);
 
         click_choice(cx, "first", "alpha");
         cx.run_until_parked();
@@ -2198,7 +2197,7 @@ mod tests {
 
     #[gpui::test]
     fn shortcuts_and_space_advance_while_arrows_only_move(cx: &mut TestAppContext) {
-        let (cx, _, state) = choose_harness(cx);
+        let (cx, _, state) = &mut choose_harness(cx);
 
         focus_choice(cx, &state, "first", "alpha");
         press(cx, "down");

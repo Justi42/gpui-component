@@ -208,7 +208,7 @@ mod tests {
         use gpui::ListOffset;
 
         cx.update(crate::init);
-        let (root, cx) = cx.add_window_view(move |window, cx| {
+        let (root, cx) = &mut cx.add_window_view(move |window, cx| {
             let content = cx.new(|cx| CrossRendererVirtualView::new(format, cx));
             Root::new(content, window, cx)
         });
@@ -412,9 +412,9 @@ mod tests {
     fn setup(
         second_selectable: bool,
         cx: &mut TestAppContext,
-    ) -> (Entity<ChatTestView>, &mut VisualTestContext) {
+    ) -> (Entity<ChatTestView>, VisualTestContext) {
         cx.update(crate::init);
-        let (root, cx) = cx.add_window_view(|window, cx| {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| {
             let chat = cx.new(|cx| ChatTestView::new(second_selectable, cx));
             Root::new(chat, window, cx)
         });
@@ -425,7 +425,7 @@ mod tests {
         cx.update(|window, cx| {
             let _ = window.draw(cx);
         });
-        (chat, cx)
+        (chat, cx.clone())
     }
 
     #[gpui::test]
@@ -433,7 +433,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let content = cx.new(MixedAdapterView::new);
             Root::new(content, window, cx)
         });
@@ -499,7 +499,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) -> String {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let content = cx.new(|cx| LabelSelectionView {
                 text_view: cx.new(|cx| TextViewState::markdown("TextView body", cx)),
                 label,
@@ -562,7 +562,7 @@ mod tests {
     #[gpui::test]
     fn clearing_base_state_leaves_no_root_owned_text_view_selection(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (root, cx) = cx.add_window_view(|window, cx| {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| {
             let content = cx.new(BaseOwnedTextViewSelection::new);
             Root::new(content, window, cx)
         });
@@ -618,7 +618,7 @@ mod tests {
     #[gpui::test]
     fn base_clear_resets_text_view_before_returning(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (root, cx) = cx.add_window_view(|window, cx| {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| {
             let content = cx.new(BaseOwnedTextViewSelection::new);
             Root::new(content, window, cx)
         });
@@ -642,7 +642,7 @@ mod tests {
     #[gpui::test]
     fn base_clear_then_select_all_in_one_effect_keeps_the_new_selection(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (root, cx) = cx.add_window_view(|window, cx| {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| {
             let content = cx.new(BaseOwnedTextViewSelection::new);
             Root::new(content, window, cx)
         });
@@ -762,8 +762,7 @@ mod tests {
         let before = list_scroll_px(text_view, cx);
         cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::default());
         cx.simulate_mouse_move(edge, Some(MouseButton::Left), Modifiers::default());
-        cx.executor()
-            .advance_clock(Duration::from_millis(16 * u64::from(ticks)));
+        cx.advance_clock(Duration::from_millis(16 * u64::from(ticks)));
         cx.run_until_parked();
         let after = list_scroll_px(text_view, cx);
         cx.simulate_mouse_up(edge, MouseButton::Left, Modifiers::default());
@@ -792,7 +791,7 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n\n");
         cx.update(crate::init);
-        let (root, cx) = cx.add_window_view(|window, cx| {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(|cx| AutoScrollTextViewTest {
                 text_view: cx.new(|cx| TextViewState::markdown(&source, cx)),
             });
@@ -829,7 +828,7 @@ mod tests {
         assert!(!before.is_empty(), "the drag must start a text selection");
         // Each tick paints the newly scrolled blocks, with no further mouse moves.
         for _ in 0..12 {
-            cx.executor().advance_clock(Duration::from_millis(16));
+            cx.advance_clock(Duration::from_millis(16));
             cx.run_until_parked();
             cx.update(|window, cx| {
                 let _ = window.draw(cx);
@@ -842,7 +841,7 @@ mod tests {
             "holding at edge must expand selection: before={before:?}, after={after:?}"
         );
         let stopped_at = list_scroll_px(&text_view, cx);
-        cx.executor().advance_clock(Duration::from_millis(64));
+        cx.advance_clock(Duration::from_millis(64));
         cx.run_until_parked();
         cx.update(|window, cx| {
             let _ = window.draw(cx);
@@ -862,7 +861,7 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n\n");
         cx.update(crate::init);
-        let (root, cx) = cx.add_window_view(|window, cx| {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(|cx| AutoScrollTextViewTest {
                 text_view: cx.new(|cx| TextViewState::markdown(&source, cx)),
             });
@@ -946,7 +945,7 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n\n");
         cx.update(crate::init);
-        let (root, cx) = cx.add_window_view(|window, cx| {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(|cx| PaddedReaderAutoScrollTest {
                 text_view: cx.new(|cx| TextViewState::markdown(&source, cx)),
             });
@@ -1020,7 +1019,7 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n\n");
         cx.update(crate::init);
-        let (root, cx) = cx.add_window_view(|window, cx| {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(|cx| ClippedReaderAutoScrollTest {
                 text_view: cx.new(|cx| TextViewState::markdown(&source, cx)),
             });
@@ -1075,7 +1074,7 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n\n");
         cx.update(crate::init);
-        let (root, cx) = cx.add_window_view(|window, cx| {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(|cx| PaddedScrollableTextViewTest {
                 text_view: cx.new(|cx| TextViewState::markdown(&source, cx)),
             });
@@ -1166,7 +1165,7 @@ mod tests {
             .map(|ix| format!("Paragraph{ix}"))
             .collect::<Vec<_>>()
             .join("\n\n");
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(|cx| ScrollableTextViewTest {
                 text_view: cx.new(|cx| TextViewState::markdown(&source, cx)),
             });
@@ -1241,7 +1240,7 @@ mod tests {
             .map(|ix| format!("**Paragraph{ix}**"))
             .collect::<Vec<_>>()
             .join("\n\n");
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(|cx| SourceTextViewTest {
                 text_view: cx.new(|cx| TextViewState::markdown(&source, cx)),
             });
@@ -1309,7 +1308,7 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n\n");
         cx.update(crate::init);
-        let (root, cx) = cx.add_window_view(|window, cx| {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(|cx| ScrollableTextViewTest {
                 text_view: cx.new(|cx| TextViewState::markdown(&source, cx)),
             });
@@ -1389,7 +1388,7 @@ mod tests {
     #[gpui::test]
     fn source_multi_click_selection_keeps_its_markup(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(|cx| SourceTextViewTest {
                 text_view: cx.new(|cx| TextViewState::markdown("**Hello** world", cx)),
             });
@@ -1430,7 +1429,7 @@ mod tests {
             .map(|ix| format!("Paragraph{ix}"))
             .collect::<Vec<_>>()
             .join("\n\n");
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(|cx| ScrollableTextViewTest {
                 text_view: cx.new(|cx| TextViewState::markdown(&source, cx)),
             });
@@ -1457,7 +1456,7 @@ mod tests {
     #[gpui::test]
     fn source_format_maps_offsets_per_rendered_run(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(|cx| InlineImageSourceTestView {
                 text_view: cx.new(|cx| {
                     TextViewState::markdown(
@@ -1644,7 +1643,7 @@ mod tests {
         let samples: Rc<RefCell<Vec<bool>>> = Rc::default();
         let panel_renders = renders.clone();
         let panel_samples = samples.clone();
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(|cx| CachedPanelRoot {
                 inner: cx.new(|cx| CachedInnerPanel {
                     text_view: cx.new(|cx| TextViewState::markdown(&source, cx)),
@@ -1665,7 +1664,7 @@ mod tests {
 
         let start = bounds.origin + point(px(30.), px(8.));
         drag(cx, start, start + point(px(60.), px(40.)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let selected = window_selected_text(cx);
         assert!(!selected.is_empty(), "the drag must select text");
@@ -1676,7 +1675,7 @@ mod tests {
             cx.update(|window, cx| {
                 let _ = window.draw(cx);
             });
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             assert_eq!(
                 window_selected_text(cx),
                 selected,
@@ -1699,7 +1698,7 @@ mod tests {
 
     #[gpui::test]
     fn shift_click_extends_from_previous_plain_click(cx: &mut TestAppContext) {
-        let (_, cx) = setup(true, cx);
+        let (_, cx) = &mut setup(true, cx);
 
         click(cx, point(px(0.), px(15.)), Modifiers::default());
         click(cx, point(px(300.), px(15.)), shift_modifiers());
@@ -1709,7 +1708,7 @@ mod tests {
 
     #[gpui::test]
     fn shift_click_reuses_anchor_for_repeated_extension(cx: &mut TestAppContext) {
-        let (_, cx) = setup(true, cx);
+        let (_, cx) = &mut setup(true, cx);
         let anchor = point(px(0.), px(15.));
 
         click(cx, anchor, Modifiers::default());
@@ -1722,7 +1721,7 @@ mod tests {
 
     #[gpui::test]
     fn shift_click_keeps_anchor_when_cursor_crosses_it(cx: &mut TestAppContext) {
-        let (_, cx) = setup(true, cx);
+        let (_, cx) = &mut setup(true, cx);
         let anchor = point(px(20.), px(15.));
 
         click(cx, anchor, Modifiers::default());
@@ -1735,7 +1734,7 @@ mod tests {
 
     #[gpui::test]
     fn shift_drag_keeps_previous_plain_click_as_anchor(cx: &mut TestAppContext) {
-        let (_, cx) = setup(true, cx);
+        let (_, cx) = &mut setup(true, cx);
         let modifiers = shift_modifiers();
 
         click(cx, point(px(0.), px(15.)), Modifiers::default());
@@ -1754,7 +1753,7 @@ mod tests {
 
     #[gpui::test]
     fn shift_click_uses_anchor_established_by_latest_plain_click(cx: &mut TestAppContext) {
-        let (_, cx) = setup(true, cx);
+        let (_, cx) = &mut setup(true, cx);
         let start = point(px(0.), px(15.));
         let end = point(px(300.), px(15.));
         let new_anchor = point(px(20.), px(15.));
@@ -1770,7 +1769,7 @@ mod tests {
 
     #[gpui::test]
     fn shift_click_without_anchor_falls_back_to_plain_click(cx: &mut TestAppContext) {
-        let (_, cx) = setup(true, cx);
+        let (_, cx) = &mut setup(true, cx);
 
         click(cx, point(px(20.), px(15.)), shift_modifiers());
 
@@ -1779,7 +1778,7 @@ mod tests {
 
     #[gpui::test]
     fn shift_click_extends_across_text_views(cx: &mut TestAppContext) {
-        let (chat, cx) = setup(true, cx);
+        let (chat, cx) = &mut setup(true, cx);
 
         click(cx, point(px(0.), px(15.)), Modifiers::default());
         click(cx, point(px(300.), px(70.)), shift_modifiers());
@@ -1800,7 +1799,7 @@ mod tests {
 
     #[gpui::test]
     fn shift_click_focuses_the_new_endpoint_view(cx: &mut TestAppContext) {
-        let (chat, cx) = setup(true, cx);
+        let (chat, cx) = &mut setup(true, cx);
 
         click(cx, point(px(0.), px(15.)), Modifiers::default());
         click(cx, point(px(300.), px(70.)), shift_modifiers());
@@ -1820,7 +1819,7 @@ mod tests {
 
     #[gpui::test]
     fn same_size_content_replacement_invalidates_finished_selection(cx: &mut TestAppContext) {
-        let (chat, cx) = setup(true, cx);
+        let (chat, cx) = &mut setup(true, cx);
 
         drag(cx, point(px(0.), px(15.)), point(px(300.), px(15.)));
         assert_eq!(window_selected_text(cx).trim(), "Hello world");
@@ -1839,7 +1838,7 @@ mod tests {
 
     #[gpui::test]
     fn active_drag_replacement_invalidates_after_mouse_up(cx: &mut TestAppContext) {
-        let (chat, cx) = setup(true, cx);
+        let (chat, cx) = &mut setup(true, cx);
         let first = chat.read_with(cx, |chat, _| chat.first.clone());
 
         cx.simulate_mouse_down(
@@ -1873,7 +1872,7 @@ mod tests {
 
     #[gpui::test]
     fn active_drag_append_keeps_compatible_selection(cx: &mut TestAppContext) {
-        let (chat, cx) = setup(true, cx);
+        let (chat, cx) = &mut setup(true, cx);
         let first = chat.read_with(cx, |chat, _| chat.first.clone());
 
         cx.simulate_mouse_down(
@@ -1905,7 +1904,7 @@ mod tests {
 
     #[gpui::test]
     fn same_size_style_reflow_keeps_finished_selection(cx: &mut TestAppContext) {
-        let (chat, cx) = setup(true, cx);
+        let (chat, cx) = &mut setup(true, cx);
         drag(cx, point(px(0.), px(15.)), point(px(300.), px(15.)));
         assert_eq!(window_selected_text(cx).trim(), "Hello world");
 
@@ -1922,7 +1921,7 @@ mod tests {
 
     #[gpui::test]
     fn shift_click_on_suppressing_control_clears_text_view_selection(cx: &mut TestAppContext) {
-        let (_, cx) = setup(true, cx);
+        let (_, cx) = &mut setup(true, cx);
 
         drag(cx, point(px(0.), px(15.)), point(px(300.), px(70.)));
         assert!(!window_selected_text(cx).is_empty());
@@ -1934,7 +1933,7 @@ mod tests {
 
     #[gpui::test]
     fn cross_view_drag_merges_text_top_to_bottom(cx: &mut TestAppContext) {
-        let (_, cx) = setup(true, cx);
+        let (_, cx) = &mut setup(true, cx);
 
         // From the very start of the first view down into the second view.
         drag(cx, point(px(0.), px(15.)), point(px(300.), px(70.)));
@@ -1950,7 +1949,7 @@ mod tests {
 
     #[gpui::test]
     fn drag_from_blank_space_selects_views_below(cx: &mut TestAppContext) {
-        let (_, cx) = setup(true, cx);
+        let (_, cx) = &mut setup(true, cx);
 
         // Start in the blank padding above the first view, enter the second
         // view's rendered text, then drag past its end.
@@ -1970,7 +1969,7 @@ mod tests {
 
     #[gpui::test]
     fn drag_entirely_in_blank_gap_selects_nothing(cx: &mut TestAppContext) {
-        let (chat, cx) = setup(true, cx);
+        let (chat, cx) = &mut setup(true, cx);
 
         // Layout: first [10,50], gap [50,110], second [110,150].
         chat.update(cx, |chat, cx| {
@@ -1990,7 +1989,7 @@ mod tests {
 
     #[gpui::test]
     fn drag_entirely_in_right_gutter_selects_nothing(cx: &mut TestAppContext) {
-        let (_, cx) = setup(true, cx);
+        let (_, cx) = &mut setup(true, cx);
 
         // x=300 is far to the right of the rendered text. Dragging vertically
         // through only that blank gutter must not select nearby TextViews.
@@ -2002,7 +2001,7 @@ mod tests {
 
     #[gpui::test]
     fn selection_follows_content_when_layout_shifts(cx: &mut TestAppContext) {
-        let (chat, cx) = setup(true, cx);
+        let (chat, cx) = &mut setup(true, cx);
 
         // Open a blank gap between the two views so we can anchor a selection
         // in blank space that sits *below* the first view's text and *above*
@@ -2052,7 +2051,7 @@ mod tests {
 
     #[gpui::test]
     fn suppressed_mouse_down_does_not_start_selection(cx: &mut TestAppContext) {
-        let (_, cx) = setup(true, cx);
+        let (_, cx) = &mut setup(true, cx);
 
         // The suppress selection sits below the two views (root pt=10, two 40px
         // view rows -> y in [90, 110)). Pressing inside it makes its bubble
@@ -2066,7 +2065,7 @@ mod tests {
 
     #[gpui::test]
     fn non_selectable_view_is_excluded(cx: &mut TestAppContext) {
-        let (_, cx) = setup(false, cx);
+        let (_, cx) = &mut setup(false, cx);
 
         drag_through(
             cx,
@@ -2084,7 +2083,7 @@ mod tests {
 
     #[gpui::test]
     fn drag_within_single_view_excludes_others(cx: &mut TestAppContext) {
-        let (_, cx) = setup(true, cx);
+        let (_, cx) = &mut setup(true, cx);
 
         // Entirely inside the first view.
         drag(cx, point(px(5.), px(15.)), point(px(60.), px(15.)));
@@ -2096,7 +2095,7 @@ mod tests {
 
     #[gpui::test]
     fn mouse_down_clears_previous_selection(cx: &mut TestAppContext) {
-        let (_, cx) = setup(true, cx);
+        let (_, cx) = &mut setup(true, cx);
 
         drag(cx, point(px(5.), px(15.)), point(px(300.), px(70.)));
         assert!(!window_selected_text(cx).is_empty());
@@ -2112,7 +2111,7 @@ mod tests {
 
     #[gpui::test]
     fn double_click_selects_word_under_root(cx: &mut TestAppContext) {
-        let (_, cx) = setup(true, cx);
+        let (_, cx) = &mut setup(true, cx);
 
         // Double-click inside the first view: must trigger the per-view word
         // selection (Inline), not a window-level drag selection.
@@ -2141,7 +2140,7 @@ mod tests {
 
     #[gpui::test]
     fn drag_back_into_anchor_view_clears_other_views(cx: &mut TestAppContext) {
-        let (chat, cx) = setup(true, cx);
+        let (chat, cx) = &mut setup(true, cx);
         let second = chat.read_with(cx, |chat, _| chat.second.clone());
 
         // Drag from view A down into view B: this is a cross-view selection, so
@@ -2227,11 +2226,9 @@ mod tests {
         }
     }
 
-    fn setup_modal(
-        cx: &mut TestAppContext,
-    ) -> (Entity<ModalScopeTestView>, &mut VisualTestContext) {
+    fn setup_modal(cx: &mut TestAppContext) -> (Entity<ModalScopeTestView>, VisualTestContext) {
         cx.update(crate::init);
-        let (root, cx) = cx.add_window_view(|window, cx| {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(ModalScopeTestView::new);
             Root::new(view, window, cx)
         });
@@ -2245,14 +2242,14 @@ mod tests {
         cx.update(|window, cx| {
             let _ = window.draw(cx);
         });
-        (view, cx)
+        (view, cx.clone())
     }
 
     /// Advance past the modal open animation so it reaches its resting position,
     /// then redraw so its TextViews register and their bounds are stable for the
     /// subsequent drag.
     fn settle(cx: &mut VisualTestContext) {
-        cx.executor().advance_clock(Duration::from_millis(500));
+        cx.advance_clock(Duration::from_millis(500));
         cx.update(|window, cx| {
             let _ = window.draw(cx);
         });
@@ -2306,7 +2303,7 @@ mod tests {
 
     #[gpui::test]
     fn drag_inside_dialog_still_selects_its_text(cx: &mut TestAppContext) {
-        let (_, cx) = setup_modal(cx);
+        let (_, cx) = &mut setup_modal(cx);
         let dialog_state = open_dialog_with_text(cx, "Dialog text");
 
         // A drag entirely within the dialog's TextView must still select (the
@@ -2327,7 +2324,7 @@ mod tests {
 
     #[gpui::test]
     fn drag_inside_sheet_still_selects_its_text(cx: &mut TestAppContext) {
-        let (_, cx) = setup_modal(cx);
+        let (_, cx) = &mut setup_modal(cx);
         let sheet_state = open_sheet_with_text(cx, "Sheet text");
 
         let bounds = sheet_state.read_with(cx, |state, _| state.bounds());
@@ -2346,7 +2343,7 @@ mod tests {
 
     #[gpui::test]
     fn opening_dialog_clears_base_selection(cx: &mut TestAppContext) {
-        let (view, cx) = setup_modal(cx);
+        let (view, cx) = &mut setup_modal(cx);
 
         let b = view.read_with(cx, |v, cx| v.base.read(cx).bounds());
         drag(
@@ -2370,7 +2367,7 @@ mod tests {
     /// TextView behind the overlay (#2501 de-guarded both Dialog and Sheet).
     #[gpui::test]
     fn selection_behind_active_dialog_is_excluded(cx: &mut TestAppContext) {
-        let (view, cx) = setup_modal(cx);
+        let (view, cx) = &mut setup_modal(cx);
         let dialog_state = open_dialog_with_text(cx, "Dialog text");
 
         // Anchor inside the dialog's text, then drag up onto the base view's
@@ -2393,7 +2390,7 @@ mod tests {
     /// The same guard for a Sheet.
     #[gpui::test]
     fn selection_behind_active_sheet_is_excluded(cx: &mut TestAppContext) {
-        let (view, cx) = setup_modal(cx);
+        let (view, cx) = &mut setup_modal(cx);
         let sheet_state = open_sheet_with_text(cx, "Sheet text");
 
         let from = sheet_state.read_with(cx, |s, _| s.bounds().center());

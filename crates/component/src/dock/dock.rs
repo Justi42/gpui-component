@@ -330,7 +330,7 @@ mod tests {
         let probe = measured.clone();
         let centre = Rc::new(Cell::new(gpui::Size::default()));
         let centre_probe = centre.clone();
-        let (area, cx) = cx.add_window_view(|window, cx| {
+        let (area, cx) = &mut cx.add_window_view(|window, cx| {
             DockArea::new("test", None, window, cx).with_renderer(Rc::new(ChromelessDockSkin))
         });
         cx.simulate_resize(size(px(800.), px(600.)));
@@ -389,9 +389,9 @@ mod tests {
         );
     }
 
-    fn area_with_side_docks(cx: &mut TestAppContext) -> (Entity<DockArea>, &mut VisualTestContext) {
+    fn area_with_side_docks(cx: &mut TestAppContext) -> (Entity<DockArea>, VisualTestContext) {
         cx.update(|cx| crate::init(cx));
-        let (area, cx) = cx.add_window_view(|window, cx| {
+        let (area, mut cx) = cx.add_window_view(|window, cx| {
             DockArea::new("test", None, window, cx).with_renderer(DockSkin::new(cx))
         });
         cx.simulate_resize(size(px(800.), px(600.)));
@@ -428,7 +428,7 @@ mod tests {
     /// right dock to nearly the full area width.
     #[gpui::test]
     fn dragging_the_left_handle_resizes_only_the_left_dock(cx: &mut TestAppContext) {
-        let (area, cx) = area_with_side_docks(cx);
+        let (area, cx) = &mut area_with_side_docks(cx);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         // The left dock is 200px wide, so its handle sits at x ∈ [198, 199).
@@ -514,7 +514,7 @@ mod tests {
     /// the application to save a layout nothing had changed.
     #[gpui::test]
     fn a_dock_resize_reports_a_layout_change_only_when_it_changes_one(cx: &mut TestAppContext) {
-        let (area, cx) = area_with_side_docks(cx);
+        let (area, cx) = &mut area_with_side_docks(cx);
         let events = count_layout_changes(&area, cx);
         let release = |cx: &mut VisualTestContext, x: f32| {
             cx.simulate_mouse_up(point(px(x), px(300.)), MouseButton::Left, Modifiers::none());
@@ -534,7 +534,7 @@ mod tests {
     /// a pointer that had no button down.
     #[gpui::test]
     fn a_move_without_the_button_ends_a_dock_resize(cx: &mut TestAppContext) {
-        let (area, cx) = area_with_side_docks(cx);
+        let (area, cx) = &mut area_with_side_docks(cx);
         let events = count_layout_changes(&area, cx);
 
         drag_left_handle(cx, &[240.]);
@@ -558,7 +558,7 @@ mod tests {
     #[gpui::test]
     fn dragging_the_bottom_dock_closed_and_open_reports_each_toggle(cx: &mut TestAppContext) {
         cx.update(|cx| crate::init(cx));
-        let (area, cx) = cx.add_window_view(|window, cx| {
+        let (area, cx) = &mut cx.add_window_view(|window, cx| {
             DockArea::new("test", None, window, cx).with_renderer(DockSkin::new(cx))
         });
         cx.simulate_resize(size(px(800.), px(600.)));
@@ -632,7 +632,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         cx.update(|cx| crate::init(cx));
-        let (area, cx) = cx.add_window_view(|window, cx| {
+        let (area, cx) = &mut cx.add_window_view(|window, cx| {
             DockArea::new("test", None, window, cx).with_renderer(DockSkin::new(cx))
         });
         cx.simulate_resize(size(px(800.), px(600.)));
@@ -708,7 +708,7 @@ mod tests {
     fn a_closed_bottom_dock_takes_no_space_without_its_tab_bar(cx: &mut TestAppContext) {
         cx.update(|cx| crate::init(cx));
         let mut skin = None;
-        let (area, cx) = cx.add_window_view(|window, cx| {
+        let (area, cx) = &mut cx.add_window_view(|window, cx| {
             let this = DockSkin::new(cx);
             skin = Some(this.clone());
             DockArea::new("test", None, window, cx).with_renderer(this)
@@ -754,7 +754,7 @@ mod tests {
     fn dragging_a_zero_strip_bottom_dock_to_the_bottom_recovers(cx: &mut TestAppContext) {
         cx.update(|cx| crate::init(cx));
         let mut skin = None;
-        let (area, cx) = cx.add_window_view(|window, cx| {
+        let (area, cx) = &mut cx.add_window_view(|window, cx| {
             let this = DockSkin::new(cx);
             skin = Some(this.clone());
             DockArea::new("test", None, window, cx).with_renderer(this)

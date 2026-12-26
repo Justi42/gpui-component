@@ -147,7 +147,7 @@ impl Radio {
     /// Sets this radio's one-based position and its group's total size, so
     /// assistive technology can announce "option 2 of 5".
     pub fn set_position(mut self, position: usize, size: usize) -> Self {
-        self.position_in_set = position.checked_sub(1);
+        self.position_in_set = Some(position);
         self.size_of_set = Some(size);
         self
     }
@@ -358,10 +358,10 @@ mod tests {
         cx: &mut TestAppContext,
         checked: bool,
         disabled: bool,
-    ) -> (&mut VisualTestContext, Rc<Cell<usize>>, Rc<Cell<usize>>) {
+    ) -> (VisualTestContext, Rc<Cell<usize>>, Rc<Cell<usize>>) {
         let changes = Rc::new(Cell::new(0));
         let keyboard_changes = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let changes = changes.clone();
             let keyboard_changes = keyboard_changes.clone();
             move |_, _| RadioHarness {
@@ -372,12 +372,12 @@ mod tests {
             }
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, changes, keyboard_changes)
+        (cx.clone(), changes, keyboard_changes)
     }
 
     #[gpui::test]
     fn pointer_and_keyboard_activation_fire_once(cx: &mut TestAppContext) {
-        let (cx, changes, keyboard_changes) = harness(cx, false, false);
+        let (cx, changes, keyboard_changes) = &mut harness(cx, false, false);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         assert_eq!(changes.get(), 1);
 
@@ -399,7 +399,7 @@ mod tests {
     #[gpui::test]
     fn checked_and_disabled_radios_are_inert(cx: &mut TestAppContext) {
         for (checked, disabled) in [(true, false), (false, true)] {
-            let (cx, changes, _) = harness(cx, checked, disabled);
+            let (cx, changes, _) = &mut harness(cx, checked, disabled);
             cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
             cx.simulate_keystrokes("enter space");
             assert_eq!(changes.get(), 0);
@@ -447,7 +447,7 @@ mod tests {
         }
         let captured: Captured = Arc::new(Mutex::new(None));
         let result = captured.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| Probe(captured));
+        let (_, cx) = &mut cx.add_window_view(move |_, _| Probe(captured));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let node = result.lock().unwrap().take().unwrap();
         assert_eq!(node.role(), Role::RadioButton);

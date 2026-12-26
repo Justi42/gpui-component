@@ -205,11 +205,11 @@ mod tests {
     fn harness(
         cx: &mut gpui::TestAppContext,
         closable: bool,
-    ) -> (&mut gpui::VisualTestContext, Rc<RefCell<Vec<&'static str>>>) {
+    ) -> (gpui::VisualTestContext, Rc<RefCell<Vec<&'static str>>>) {
         cx.update(crate::init);
         let focus = cx.update(|cx| cx.focus_handle());
         let events = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let events = events.clone();
             let focus = focus.clone();
             move |_, _| Harness {
@@ -221,26 +221,26 @@ mod tests {
         });
         cx.update(|window, cx| focus.focus(window, cx));
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, events)
+        (cx.clone(), events)
     }
 
     #[gpui::test]
     fn overlay_close_requests_then_notifies(cx: &mut gpui::TestAppContext) {
-        let (cx, events) = harness(cx, true);
+        let (cx, events) = &mut harness(cx, true);
         cx.simulate_click(point(px(20.), px(20.)), Default::default());
         assert_eq!(&*events.borrow(), &["request", "closed"]);
     }
 
     #[gpui::test]
     fn non_closable_overlay_does_not_request_close(cx: &mut gpui::TestAppContext) {
-        let (cx, events) = harness(cx, false);
+        let (cx, events) = &mut harness(cx, false);
         cx.simulate_click(point(px(20.), px(20.)), Default::default());
         assert!(events.borrow().is_empty());
     }
 
     #[gpui::test]
     fn escape_uses_the_same_close_order_and_registers_focus_trap(cx: &mut gpui::TestAppContext) {
-        let (cx, events) = harness(cx, true);
+        let (cx, events) = &mut harness(cx, true);
         assert!(cx.update(|window, cx| crate::active_focus_trap(window, cx).is_some()));
         cx.dispatch_action(Cancel);
         assert_eq!(&*events.borrow(), &["request", "closed"]);
@@ -251,7 +251,7 @@ mod tests {
         cx.update(crate::init);
         let focus = cx.update(|cx| cx.focus_handle());
         let events = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let events = events.clone();
             move |_, _| Harness {
                 closable: true,

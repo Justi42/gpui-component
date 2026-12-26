@@ -138,7 +138,7 @@ mod tests {
     fn fade_slide_uses_resolved_bounds_and_keeps_the_surface_inside_the_window(
         cx: &mut TestAppContext,
     ) {
-        let (view, cx) = cx.add_window_view(|_, _| SurfaceProbe {
+        let (view, cx) = &mut cx.add_window_view(|_, _| SurfaceProbe {
             progress: 0.,
             requested_y: px(200.),
             clicks: 0,

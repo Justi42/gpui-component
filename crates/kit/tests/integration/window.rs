@@ -114,7 +114,10 @@ fn visibility_and_resize_use_resolved_geometry(cx: &mut TestAppContext) {
         assert!(window.find("sidebar").visible());
     })
     .unwrap();
-    cx.simulate_window_resize(handle.into(), size(px(300.), px(400.)));
+    cx.platform()
+        .window(handle.into())
+        .expect("open window")
+        .simulate_resize(size(px(300.), px(400.)));
     cx.update_window(handle.into(), |_, window, cx| {
         window.draw(cx).clear(cx);
         assert_eq!(window.find("fill").bounds().size.width, px(300.));

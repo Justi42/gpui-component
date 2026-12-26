@@ -451,7 +451,8 @@ mod tests {
         }
 
         let measured = Rc::new(Cell::new(None));
-        let (harness, cx) = cx.add_window_view(|_, cx| Harness(cx.new(|_| TooltipOverlay::new())));
+        let (harness, cx) =
+            &mut cx.add_window_view(|_, cx| Harness(cx.new(|_| TooltipOverlay::new())));
         let overlay = cx.update(|_, cx| harness.read(cx).0.clone());
         cx.simulate_resize(size(px(500.), px(400.)));
         cx.run_until_parked();
@@ -532,7 +533,7 @@ mod tests {
     #[gpui::test]
     fn provider_owns_grace_switch_and_dismiss(cx: &mut gpui::TestAppContext) {
         let state = cx.update(|cx| cx.new(|_| TooltipOverlay::new()));
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         cx.update(|window, cx| {
             state.update(cx, |tooltip, cx| {
                 tooltip.had_recent_tooltip = true;
@@ -561,7 +562,7 @@ mod tests {
                 .install(cx)
         });
         // The delayed show updates the overlay in the window it was drawn in.
-        let (state, cx) = cx.add_window_view(|_, _| TooltipOverlay::new());
+        let (state, cx) = &mut cx.add_window_view(|_, _| TooltipOverlay::new());
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let request = || {
             TooltipRequest::new(bounds(0., 0., 20., 20.), |_, cx| {
@@ -574,10 +575,10 @@ mod tests {
                 tooltip.request_show(request(), window, cx)
             });
         });
-        cx.executor().advance_clock(Duration::from_millis(99));
+        cx.advance_clock(Duration::from_millis(99));
         cx.run_until_parked();
         cx.update(|_, cx| assert!(state.read(cx).content.is_none()));
-        cx.executor().advance_clock(Duration::from_millis(1));
+        cx.advance_clock(Duration::from_millis(1));
         cx.run_until_parked();
         cx.update(|_, cx| assert!(state.read(cx).content.is_some()));
 
@@ -604,7 +605,7 @@ mod tests {
                 ..TooltipOverlay::new()
             })
         });
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         for had_recent_tooltip in [false, true] {
             cx.update(|window, cx| {
                 state.update(cx, |tooltip, cx| {

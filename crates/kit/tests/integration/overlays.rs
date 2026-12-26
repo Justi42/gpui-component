@@ -136,7 +136,7 @@ async fn dialog_validates_scoped_input_saves_and_dismisses_notification(cx: &mut
     })
     .await;
     // Toast entrance (400 ms) runs on the test clock.
-    cx.executor().advance_clock(Duration::from_millis(410));
+    cx.advance_clock(Duration::from_millis(410));
     cx.update_window(handle.into(), |_, window, cx| {
         assert_eq!(window.find("name").value(), Some("Ada 中文"));
         assert!(window.find("notification").visible());
@@ -289,7 +289,7 @@ async fn escape_dismisses_dialog_and_sheet_and_restores_focus(cx: &mut TestAppCo
     .await;
     // GPUI Animation runs on the test clock; advance it past
     // the 150 ms entrance before asserting the final geometry.
-    cx.executor().advance_clock(Duration::from_millis(160));
+    cx.advance_clock(Duration::from_millis(160));
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         let sheet = window.find("sheet-content").bounds();
@@ -321,7 +321,10 @@ async fn sheet_and_notifications_stay_in_the_fully_visible_area(cx: &mut TestApp
     });
     // As on a phone: a status bar above, the on-screen keyboard below.
     let visible = Bounds::new(point(px(0.), px(40.)), size(px(400.), px(500.)));
-    cx.simulate_window_visual_viewport_change(handle.into(), visible);
+    cx.platform()
+        .window(handle.into())
+        .expect("open window")
+        .simulate_visual_viewport_change(visible);
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         assert_eq!(window.fully_visible_bounds(), visible);
@@ -334,7 +337,7 @@ async fn sheet_and_notifications_stay_in_the_fully_visible_area(cx: &mut TestApp
     })
     .await;
     // Let the sheet's 150 ms entrance finish (see above).
-    cx.executor().advance_clock(Duration::from_millis(160));
+    cx.advance_clock(Duration::from_millis(160));
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         let sheet = window.find("sheet-content").bounds();
@@ -373,8 +376,7 @@ async fn notification_auto_dismisses_after_its_timer(cx: &mut TestAppContext) {
     // The default timeout is five seconds; the notification must remain
     // mounted before that deadline, not merely disappear eventually.
     for _ in 0..40 {
-        cx.background_executor
-            .advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         cx.run_until_parked();
         cx.update_window(handle.into(), |_, window, cx| {
             window.render_frame(cx);

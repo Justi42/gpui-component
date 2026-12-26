@@ -126,12 +126,12 @@ mod tests {
             }
         }
 
-        let (_, cx) = cx.add_window_view(|_, _| OvershootHost);
+        let (_, cx) = &mut cx.add_window_view(|_, _| OvershootHost);
         cx.update(|window, cx| {
             window.draw(cx).clear(cx);
         });
         // Halfway through the 0.8 s cycle the back curve is past 1.
-        cx.executor().advance_clock(Duration::from_millis(400));
+        cx.advance_clock(Duration::from_millis(400));
         cx.update(|window, cx| {
             window.draw(cx).clear(cx);
         });

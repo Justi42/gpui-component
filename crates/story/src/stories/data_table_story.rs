@@ -1237,6 +1237,9 @@ impl DataTableStory {
         _cx: &mut Context<Self>,
     ) {
         match event {
+            TableEvent::DoubleClickedResizeHandle(ix) => {
+                println!("Double clicked resize handle: {}", ix)
+            }
             TableEvent::ColumnWidthsChanged(col_widths) => {
                 println!("Column widths changed: {:?}", col_widths)
             }

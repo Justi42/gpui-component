@@ -290,12 +290,12 @@ fn decode_image(bytes: Vec<u8>, renderer: SvgRenderer) -> ImageResult {
 /// image when it has one.
 fn refuse_svg_file_references(bytes: &[u8]) -> Result<(), ImageCacheError> {
     let references_file = Arc::new(AtomicBool::new(false));
-    let options = usvg::Options {
-        image_href_resolver: usvg::ImageHrefResolver {
+    let resolvers = usvg::Resolvers {
+        image_href: usvg::ImageHrefResolver {
             resolve_data: usvg::ImageHrefResolver::default_data_resolver(),
             resolve_string: Box::new({
                 let references_file = references_file.clone();
-                move |_, _| {
+                move |_, _, _| {
                     references_file.store(true, Ordering::Relaxed);
                     None
                 }
@@ -303,7 +303,7 @@ fn refuse_svg_file_references(bytes: &[u8]) -> Result<(), ImageCacheError> {
         },
         ..Default::default()
     };
-    usvg::Tree::from_data(bytes, &options)
+    usvg::Tree::from_data(bytes, &usvg::Options::default(), &resolvers)
         .map_err(|error| ImageCacheError::Usvg(Arc::new(error)))?;
     if references_file.load(Ordering::Relaxed) {
         return Err(ImageCacheError::Asset(

@@ -28,7 +28,7 @@ fn draw(cx: &mut VisualTestContext) {
     });
 }
 
-fn long_patch(cx: &mut TestAppContext) -> (Entity<DiffState>, &mut VisualTestContext) {
+fn long_patch(cx: &mut TestAppContext) -> (Entity<DiffState>, VisualTestContext) {
     cx.update(crate::init);
     let original = (0..LINES)
         .map(|ix| format!("old {ix}\n"))
@@ -38,7 +38,7 @@ fn long_patch(cx: &mut TestAppContext) -> (Entity<DiffState>, &mut VisualTestCon
         .collect::<String>();
     let state =
         cx.new(|cx| DiffState::new([fixture::modified("long.txt", &original, &modified)], cx));
-    let (_, cx) = cx.add_window_view({
+    let (_, cx) = &mut cx.add_window_view({
         let state = state.clone();
         move |_, _| Host { state }
     });
@@ -46,12 +46,12 @@ fn long_patch(cx: &mut TestAppContext) -> (Entity<DiffState>, &mut VisualTestCon
     for _ in 0..3 {
         draw(cx);
     }
-    (state, cx)
+    (state, cx.clone())
 }
 
 #[gpui::test]
 fn the_whole_patch_keeps_its_height_after_the_first_layout(cx: &mut TestAppContext) {
-    let (state, cx) = long_patch(cx);
+    let (state, cx) = &mut long_patch(cx);
     let (max, viewport) = cx.update(|_, cx| {
         let list = state.read(cx).list();
         (
@@ -69,7 +69,7 @@ fn the_whole_patch_keeps_its_height_after_the_first_layout(cx: &mut TestAppConte
 
 #[gpui::test]
 fn the_wheel_scrolls_past_the_rows_rendered_so_far(cx: &mut TestAppContext) {
-    let (state, cx) = long_patch(cx);
+    let (state, cx) = &mut long_patch(cx);
     for _ in 0..50 {
         cx.simulate_event(ScrollEvent {
             position: point(px(100.), px(120.)),
@@ -85,7 +85,7 @@ fn the_wheel_scrolls_past_the_rows_rendered_so_far(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_revealed_line_lands_below_the_pinned_header(cx: &mut TestAppContext) {
-    let (state, cx) = long_patch(cx);
+    let (state, cx) = &mut long_patch(cx);
     let position = DiffLinePosition::new("long.txt", DiffSide::Modified, 150);
     state.update(cx, |state, cx| state.scroll_to_line(position.clone(), cx));
     for _ in 0..3 {
@@ -110,7 +110,7 @@ fn a_revealed_line_lands_below_the_pinned_header(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn the_top_visible_line_skips_the_rows_without_the_side(cx: &mut TestAppContext) {
-    let (state, cx) = long_patch(cx);
+    let (state, cx) = &mut long_patch(cx);
     // Every pair changed, so the rows are the file header, all 300
     // deletions, then all 300 additions.
     let line =
@@ -146,7 +146,7 @@ fn the_top_visible_line_skips_the_rows_without_the_side(cx: &mut TestAppContext)
 
 #[gpui::test]
 fn a_wheel_scroll_emits_scrolled(cx: &mut TestAppContext) {
-    let (state, cx) = long_patch(cx);
+    let (state, cx) = &mut long_patch(cx);
     let events = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     let record = events.clone();
     let _subscription = cx.update(|_, cx| {
@@ -206,7 +206,7 @@ fn a_mode_switch_at_the_top_keeps_the_file_header_in_view(cx: &mut TestAppContex
     let modified = (0..40).map(|ix| line("new", ix)).collect::<String>();
     let state =
         cx.new(|cx| DiffState::new([fixture::modified("long.txt", &original, &modified)], cx));
-    let (_, cx) = cx.add_window_view({
+    let (_, cx) = &mut cx.add_window_view({
         let state = state.clone();
         move |_, _| WrappedHost { state }
     });
@@ -250,7 +250,7 @@ fn split_columns_keep_half_the_viewport_beside_a_long_line(cx: &mut TestAppConte
         state.set_mode(super::DiffMode::Split, cx);
         state
     });
-    let (_, cx) = cx.add_window_view({
+    let (_, cx) = &mut cx.add_window_view({
         let state = state.clone();
         move |_, _| Host { state }
     });
@@ -306,7 +306,7 @@ fn file_headers_stay_in_the_viewport_under_horizontal_scrolling(cx: &mut TestApp
             state.set_mode(mode, cx);
             state
         });
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             move |_, _| Host { state }
         });
@@ -395,7 +395,7 @@ fn collapsing_the_scrolled_file_shows_its_header(cx: &mut TestAppContext) {
             cx,
         )
     });
-    let (_, cx) = cx.add_window_view({
+    let (_, cx) = &mut cx.add_window_view({
         let state = state.clone();
         move |_, _| Host { state }
     });
@@ -446,7 +446,7 @@ fn an_always_shown_split_scrollbar_takes_a_press_without_a_hover(cx: &mut TestAp
         state.set_mode(super::DiffMode::Split, cx);
         state
     });
-    let (_, cx) = cx.add_window_view({
+    let (_, cx) = &mut cx.add_window_view({
         let state = state.clone();
         move |_, _| AlwaysHost { state }
     });
@@ -488,7 +488,7 @@ fn first_row_height(state: &Entity<DiffState>, cx: &mut VisualTestContext) -> gp
 
 #[gpui::test]
 fn text_size_and_font_family_replace_the_theme_monospace_font(cx: &mut TestAppContext) {
-    let (default_state, cx) = long_patch(cx);
+    let (default_state, cx) = &mut long_patch(cx);
     let default_height = first_row_height(&default_state, cx);
     let theme_size = cx.update(|window, cx| {
         window.rem_size() * (f32::from(crate::ActiveTheme::theme(cx).mono_font_size) / 16.)
@@ -504,7 +504,7 @@ fn text_size_and_font_family_replace_the_theme_monospace_font(cx: &mut TestAppCo
     let modified = "new line\n".repeat(20);
     let state =
         cx.new(|cx| DiffState::new([fixture::modified("prose.md", &original, &modified)], cx));
-    let (_, cx) = cx.add_window_view({
+    let (_, cx) = &mut cx.add_window_view({
         let state = state.clone();
         move |_, _| StyledHost { state }
     });

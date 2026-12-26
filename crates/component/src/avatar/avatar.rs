@@ -335,7 +335,7 @@ mod tests {
             })
             .to_vec();
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| Pictures(sources));
+        let (_, cx) = &mut cx.add_window_view(|_, _| Pictures(sources));
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         cx.update(|window, _| {
@@ -370,7 +370,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| Broken);
+        let (_, cx) = &mut cx.add_window_view(|_, _| Broken);
         // The first frame starts the load; the test's HTTP client answers
         // 404, and the second frame draws the error view.
         cx.update(|window, cx| window.draw(cx).clear(cx));

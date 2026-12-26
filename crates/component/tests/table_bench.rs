@@ -204,7 +204,10 @@ fn new_window<V: Render>(
     build: impl FnOnce(&mut Window, &mut Context<V>) -> V + 'static,
 ) -> gpui::WindowHandle<V> {
     let window = cx.add_window(build);
-    cx.simulate_window_resize(window.into(), size(px(1280.), px(800.)));
+    cx.platform()
+        .window(window.into())
+        .expect("open window")
+        .simulate_resize(size(px(1280.), px(800.)));
     cx.run_until_parked();
     window
 }

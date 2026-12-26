@@ -186,7 +186,10 @@ fn bench_query(cx: &mut TestAppContext, rows: usize, warmup: usize, frames: usiz
         entries,
         width: px(460.),
     });
-    cx.simulate_window_resize(window.into(), size(px(1280.), px(800.)));
+    cx.platform()
+        .window(window.into())
+        .expect("open window")
+        .simulate_resize(size(px(1280.), px(800.)));
     cx.run_until_parked();
     cx.update_window(window.into(), |_, window, cx| {
         window.draw(cx).clear(cx);
@@ -265,7 +268,10 @@ fn bench_pure_query(cx: &mut TestAppContext, rows: usize, warmup: usize, frames:
         initial_entries: Some(entries),
         width: px(460.),
     });
-    cx.simulate_window_resize(window.into(), size(px(1280.), px(800.)));
+    cx.platform()
+        .window(window.into())
+        .expect("open window")
+        .simulate_resize(size(px(1280.), px(800.)));
     cx.run_until_parked();
     cx.update_window(window.into(), |_, window, cx| {
         window.draw(cx).clear(cx);
@@ -318,7 +324,10 @@ fn bench_pure_resize(cx: &mut TestAppContext, rows: usize, warmup: usize, frames
         initial_entries: Some(entries),
         width: px(460.),
     });
-    cx.simulate_window_resize(window.into(), size(px(1280.), px(800.)));
+    cx.platform()
+        .window(window.into())
+        .expect("open window")
+        .simulate_resize(size(px(1280.), px(800.)));
     cx.run_until_parked();
     cx.update_window(window.into(), |_, window, cx| {
         window.draw(cx).clear(cx);
@@ -379,7 +388,10 @@ fn bench_resize(cx: &mut TestAppContext, rows: usize, warmup: usize, frames: usi
         entries,
         width: px(460.),
     });
-    cx.simulate_window_resize(window.into(), size(px(1280.), px(800.)));
+    cx.platform()
+        .window(window.into())
+        .expect("open window")
+        .simulate_resize(size(px(1280.), px(800.)));
     cx.run_until_parked();
     cx.update_window(window.into(), |_, window, cx| {
         window.draw(cx).clear(cx);
@@ -446,7 +458,10 @@ fn bench_parent_redraw_with_child(
         entries,
         width: px(460.),
     });
-    cx.simulate_window_resize(window.into(), size(px(1280.), px(800.)));
+    cx.platform()
+        .window(window.into())
+        .expect("open window")
+        .simulate_resize(size(px(1280.), px(800.)));
     cx.run_until_parked();
     cx.update_window(window.into(), |_, window, cx| {
         window.draw(cx).clear(cx);

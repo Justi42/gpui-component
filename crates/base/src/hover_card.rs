@@ -337,11 +337,11 @@ mod tests {
     #[gpui::test]
     fn public_hover_card_owns_delayed_open_and_close(cx: &mut TestAppContext) {
         let delay = Duration::from_millis(100);
-        let (_, cx) = cx.add_window_view(|_, _| Harness::default());
+        let (_, cx) = &mut cx.add_window_view(|_, _| Harness::default());
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         cx.simulate_mouse_move(point(px(10.), px(10.)), None, gpui::Modifiers::default());
-        cx.executor().advance_clock(delay);
+        cx.advance_clock(delay);
         cx.run_until_parked();
         cx.update(|window, cx| {
             window.draw(cx).clear(cx);
@@ -350,7 +350,7 @@ mod tests {
         assert!(cx.debug_bounds("hover-card-content").is_some());
 
         cx.simulate_mouse_move(point(px(100.), px(100.)), None, gpui::Modifiers::default());
-        cx.executor().advance_clock(delay);
+        cx.advance_clock(delay);
         cx.run_until_parked();
         cx.update(|window, cx| window.draw(cx).clear(cx));
         assert!(cx.debug_bounds("hover-card-content").is_none());
@@ -360,7 +360,7 @@ mod tests {
     fn public_hover_card_reports_each_open_change(cx: &mut TestAppContext) {
         let delay = Duration::from_millis(100);
         let open_changes = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let open_changes = open_changes.clone();
             move |_, _| Harness {
                 open_changes,
@@ -372,7 +372,7 @@ mod tests {
         cx.simulate_mouse_move(point(px(10.), px(10.)), None, gpui::Modifiers::default());
         assert_eq!(*open_changes.borrow(), Vec::<bool>::new());
 
-        cx.executor().advance_clock(delay);
+        cx.advance_clock(delay);
         cx.run_until_parked();
         cx.update(|window, cx| {
             window.draw(cx).clear(cx);
@@ -381,7 +381,7 @@ mod tests {
         assert_eq!(*open_changes.borrow(), vec![true]);
 
         cx.simulate_mouse_move(point(px(100.), px(100.)), None, gpui::Modifiers::default());
-        cx.executor().advance_clock(delay);
+        cx.advance_clock(delay);
         cx.run_until_parked();
         cx.update(|window, cx| window.draw(cx).clear(cx));
         assert_eq!(*open_changes.borrow(), vec![true, false]);
@@ -389,7 +389,7 @@ mod tests {
     #[gpui::test]
     fn tap_card_ignores_hover_and_toggles_and_dismisses(cx: &mut TestAppContext) {
         let changes = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let changes = changes.clone();
             move |_, _| Harness {
                 tap_to_open: true,
@@ -398,7 +398,7 @@ mod tests {
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
         cx.simulate_mouse_move(point(px(10.), px(10.)), None, Default::default());
-        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.advance_clock(Duration::from_secs(1));
         cx.run_until_parked();
         assert!(changes.borrow().is_empty());
 
@@ -409,7 +409,7 @@ mod tests {
         });
         assert!(cx.debug_bounds("hover-card-content").is_some());
         cx.simulate_mouse_move(point(px(100.), px(100.)), None, Default::default());
-        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.advance_clock(Duration::from_secs(1));
         cx.run_until_parked();
         assert_eq!(*changes.borrow(), vec![true]);
 
@@ -438,7 +438,7 @@ mod tests {
     #[gpui::test]
     fn tap_card_closes_on_a_press_outside(cx: &mut TestAppContext) {
         let changes = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let changes = changes.clone();
             move |_, _| Harness {
                 tap_to_open: true,

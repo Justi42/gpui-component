@@ -439,17 +439,13 @@ mod tests {
         }
     }
 
-    fn setup<'a>(
+    fn setup(
         markdown: &str,
         width: Pixels,
-        cx: &'a mut TestAppContext,
-    ) -> (
-        Entity<Root>,
-        Entity<TextViewState>,
-        &'a mut VisualTestContext,
-    ) {
+        cx: &mut TestAppContext,
+    ) -> (Entity<Root>, Entity<TextViewState>, VisualTestContext) {
         cx.update(crate::init);
-        let (root, cx) = cx.add_window_view(|_, cx| Root {
+        let (root, cx) = &mut cx.add_window_view(|_, cx| Root {
             state: cx.new(|cx| TextViewState::markdown(markdown, cx).hit_testable(true)),
             width,
             selectable: true,
@@ -457,7 +453,7 @@ mod tests {
         });
         draw(cx);
         let state = root.read_with(cx, |root, _| root.state.clone());
-        (root, state, cx)
+        (root.clone(), state, cx.clone())
     }
 
     fn draw(cx: &mut VisualTestContext) {
@@ -505,7 +501,7 @@ mod tests {
             "$TSLA\n\n",
             "a ![alt](image.png) b\n",
         );
-        let (_, state, cx) = setup(markdown, px(240.), cx);
+        let (_, state, cx) = &mut setup(markdown, px(240.), cx);
         let mut carets = 0;
         for offset in (0..=markdown.len()).filter(|ix| markdown.is_char_boundary(*ix)) {
             for affinity in [Downstream, Upstream] {
@@ -532,7 +528,7 @@ mod tests {
     #[gpui::test]
     fn a_hit_is_on_the_side_of_the_caret_it_is_nearest(cx: &mut TestAppContext) {
         let markdown = "hello **world**\n\nnext";
-        let (_, state, cx) = setup(markdown, px(400.), cx);
+        let (_, state, cx) = &mut setup(markdown, px(400.), cx);
         let world = find(markdown, "world");
 
         // Just inside the `w`, measured by the selection's own geometry.
@@ -565,7 +561,7 @@ mod tests {
     #[gpui::test]
     fn a_soft_wrap_has_a_caret_on_each_row(cx: &mut TestAppContext) {
         let markdown = "alpha beta gamma delta epsilon zeta eta theta";
-        let (_, state, cx) = setup(markdown, px(120.), cx);
+        let (_, state, cx) = &mut setup(markdown, px(120.), cx);
         let wrap = (1..markdown.len())
             .find(|offset| {
                 let before = caret(&state, offset - 1, Downstream, cx).unwrap();
@@ -585,7 +581,7 @@ mod tests {
     #[gpui::test]
     fn objects_drawn_whole_are_hit_whole(cx: &mut TestAppContext) {
         let markdown = "hi [@ann](mention:ann) and ![alt](a.png) there\n\n![alt](b.png)\n\n$TSLA\n";
-        let (_, state, cx) = setup(markdown, px(400.), cx);
+        let (_, state, cx) = &mut setup(markdown, px(400.), cx);
         for atom in [
             find(markdown, "[@ann](mention:ann)"),
             find(markdown, "![alt](a.png)"),
@@ -612,7 +608,7 @@ mod tests {
     #[gpui::test]
     fn only_a_painted_hit_testable_view_answers(cx: &mut TestAppContext) {
         let markdown = "hello world ![alt](a.png)";
-        let (root, state, cx) = setup(markdown, px(400.), cx);
+        let (root, state, cx) = &mut setup(markdown, px(400.), cx);
         let at = caret(&state, 3, Downstream, cx).unwrap().center();
         assert_eq!(hit(&state, at, cx), Some((3, Downstream, None)));
         let image = find(markdown, "![alt](a.png)");

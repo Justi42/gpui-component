@@ -550,7 +550,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) {
         cx.update(crate::init);
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         let (editor, menu) = window.update(|window, cx| {
             let editor = cx.new(|cx| EditorState::new(window, cx).default_value("co"));
             let menu = CompletionMenu::new(editor.clone(), window, cx);
@@ -600,7 +600,7 @@ mod tests {
         cx.update(crate::init);
         let propagated_down = Rc::new(std::cell::Cell::new(0));
         let count = propagated_down.clone();
-        let (view, cx) = cx.add_window_view(|window, cx| EditorHarness {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| EditorHarness {
             editor: cx.new(|cx| EditorState::new(window, cx)),
             propagated_down: count,
         });
@@ -645,7 +645,7 @@ mod tests {
         cx.update(crate::init);
         let propagated_down = Rc::new(std::cell::Cell::new(0));
         let count = propagated_down.clone();
-        let (view, cx) = cx.add_window_view(|window, cx| EditorHarness {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| EditorHarness {
             editor: cx.new(|cx| EditorState::new(window, cx)),
             propagated_down: count,
         });

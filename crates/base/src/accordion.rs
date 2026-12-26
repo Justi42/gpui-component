@@ -401,7 +401,7 @@ mod tests {
             }
         }
 
-        let (_, window) = cx.add_window_view({
+        let (_, window) = &mut cx.add_window_view({
             let requested = requested.clone();
             let captured = captured.clone();
             move |_, _| Probe {
@@ -439,9 +439,9 @@ mod tests {
         cx: &mut gpui::TestAppContext,
         open: bool,
         disabled: bool,
-    ) -> (&mut VisualTestContext, Rc<RefCell<Vec<bool>>>) {
+    ) -> (VisualTestContext, Rc<RefCell<Vec<bool>>>) {
         let requested = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let requested = requested.clone();
             move |_, _| TriggerHarness {
                 open,
@@ -450,16 +450,16 @@ mod tests {
             }
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, requested)
+        (cx.clone(), requested)
     }
 
     #[gpui::test]
     fn pointer_requests_next_controlled_state_and_respects_disabled(cx: &mut gpui::TestAppContext) {
-        let (cx, requested) = harness(cx, false, false);
+        let (cx, requested) = &mut harness(cx, false, false);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         assert_eq!(&*requested.borrow(), &[true]);
 
-        let (cx, requested) = harness(cx, true, true);
+        let (cx, requested) = &mut harness(cx, true, true);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         assert!(requested.borrow().is_empty());
     }
@@ -497,7 +497,7 @@ mod tests {
             }
         }
 
-        let (_, view) = cx.add_window_view({
+        let (_, view) = &mut cx.add_window_view({
             let captured = captured.clone();
             move |_, _| Probe(captured)
         });
@@ -536,7 +536,7 @@ mod tests {
     #[gpui::test]
     fn a_disabled_trigger_marks_its_node_disabled(cx: &mut gpui::TestAppContext) {
         let nodes = std::rc::Rc::default();
-        let (_, view) = cx.add_window_view({
+        let (_, view) = &mut cx.add_window_view({
             let nodes = std::rc::Rc::clone(&nodes);
             move |_, _| DisabledProbe { nodes }
         });

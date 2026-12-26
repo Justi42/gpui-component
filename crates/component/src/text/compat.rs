@@ -562,16 +562,16 @@ mod tests {
     fn stateless_markdown_facade_settles_after_parsing(cx: &mut TestAppContext) {
         cx.update(crate::init);
         let renders = Arc::new(AtomicUsize::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let renders = renders.clone();
             move |_, _| StatelessMarkdown { renders }
         });
         let cx: &mut VisualTestContext = cx;
 
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let renders_after_redraw = renders.load(Ordering::Relaxed);
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(
             renders.load(Ordering::Relaxed),
             renders_after_redraw,

@@ -453,8 +453,7 @@ pub(crate) fn observe_scroll(
     }
     if phase.capture()
         && (matches!(event.touch_phase, TouchPhase::Ended | TouchPhase::Cancelled)
-            || (event.touch_phase == TouchPhase::Moved
-                && event.delta.pixel_delta(px(1.)) == Point::default()))
+            || (event.touch_phase == TouchPhase::Moved && !has_motion(event)))
     {
         // Keep the acquired owner's phase even when the pointer left its
         // viewport or a child consumes the packet. The real consumer still
@@ -472,7 +471,7 @@ pub(crate) fn observe_scroll(
         owner.pending_start = None;
     }
     let terminal = matches!(event.touch_phase, TouchPhase::Ended | TouchPhase::Cancelled);
-    let moved = event.delta.pixel_delta(px(1.)) != Point::default();
+    let moved = has_motion(event);
     if phase.capture() {
         if event.touch_phase == TouchPhase::Started {
             owner.pending_start = Some(id);
@@ -486,11 +485,15 @@ pub(crate) fn observe_scroll(
     }
 }
 
+fn has_motion(event: &ScrollEvent) -> bool {
+    crate::event::wheel_pixels(event.delta, px(1.), gpui::size(px(1.), px(1.))) != Point::default()
+}
+
 /// Snapshot a pending start for an Input frame hit outside its text hitbox.
 /// Its bubble fallback can run after the unclaimed-terminal cleanup.
 pub(crate) fn scroll_start_pending(event: &ScrollEvent, window: &Window, cx: &App) -> bool {
     event.touch_phase != TouchPhase::Started
-        && event.delta.pixel_delta(px(1.)) != Point::default()
+        && has_motion(event)
         && cx.try_global::<ScrollOwner>().is_some_and(|owner| {
             owner.pending_start == Some(window.window_handle().window_id())
                 || owner.claim.is_some_and(|claim| {
@@ -501,7 +504,7 @@ pub(crate) fn scroll_start_pending(event: &ScrollEvent, window: &Window, cx: &Ap
 
 /// Take a physical start only when an area acquires a nonzero packet.
 pub(crate) fn take_scroll_start(event: &ScrollEvent, window: &Window, cx: &mut App) -> bool {
-    if event.delta.pixel_delta(px(1.)) == Point::default() {
+    if !has_motion(event) {
         return false;
     }
     let pending = cx.default_global::<ScrollOwner>().pending_start.take();
@@ -542,9 +545,7 @@ pub(crate) fn take_scroll(hitbox: HitboxId, event: &ScrollEvent, cx: &mut App) -
         return None;
     }
     let claim = owner.claim.take().unwrap();
-    if event.delta.pixel_delta(px(1.)) != Point::default()
-        || matches!(event.touch_phase, TouchPhase::Ended | TouchPhase::Cancelled)
-    {
+    if has_motion(event) || matches!(event.touch_phase, TouchPhase::Ended | TouchPhase::Cancelled) {
         owner.pending_start = None;
     }
     Some(claim.start)
@@ -1295,7 +1296,7 @@ mod tests {
         for delta in [-0.09_f32, 0.09] {
             let mut app = cx.new_app();
             let handle = ScrollHandle::new();
-            let (_, cx) = app.add_window_view({
+            let (_, cx) = &mut app.add_window_view({
                 let handle = handle.clone();
                 move |_, _| WheelViewport(handle, px(2_000_000.))
             });
@@ -1306,7 +1307,7 @@ mod tests {
             scroll(cx, delta, TouchPhase::Started);
             scroll(cx, delta.signum() * 20., TouchPhase::Moved);
             scroll(cx, 0., TouchPhase::Ended);
-            cx.executor().advance_clock(Duration::from_millis(16));
+            cx.advance_clock(Duration::from_millis(16));
             draw(cx);
             scroll(cx, delta, TouchPhase::Moved);
             scroll(cx, 0., TouchPhase::Started);
@@ -1322,7 +1323,7 @@ mod tests {
     #[gpui::test]
     fn ordinary_mouse_wheel_keeps_the_shared_viewport_undisplaced(cx: &mut TestAppContext) {
         let handle = ScrollHandle::new();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| WheelViewport(handle, px(600.))
         });
@@ -1334,7 +1335,7 @@ mod tests {
             ..Default::default()
         });
         draw(cx);
-        cx.executor().advance_clock(Duration::from_millis(16));
+        cx.advance_clock(Duration::from_millis(16));
         draw(cx);
         assert_eq!(handle.offset().y, -handle.max_offset().y);
         assert_eq!(handle.bounds().origin, origin);
@@ -1343,7 +1344,7 @@ mod tests {
     #[gpui::test]
     fn wheel_scrolling_interrupts_the_shared_return(cx: &mut TestAppContext) {
         let handle = ScrollHandle::new();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| WheelViewport(handle, px(600.))
         });
@@ -1359,7 +1360,7 @@ mod tests {
         scroll(cx, 0., TouchPhase::Ended);
         draw(cx);
         assert_eq!(handle.offset().y, -handle.max_offset().y);
-        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.advance_clock(Duration::from_millis(200));
         draw(cx);
         let end = handle.offset().y;
         wheel(cx, 2.);
@@ -1409,9 +1410,9 @@ mod tests {
         }
     }
 
-    fn nested(cx: &mut TestAppContext, inner_enabled: bool) -> (Nested, &mut VisualTestContext) {
+    fn nested(cx: &mut TestAppContext, inner_enabled: bool) -> (Nested, VisualTestContext) {
         let (outer, inner) = (ScrollHandle::new(), ScrollHandle::new());
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let (outer, inner) = (outer.clone(), inner.clone());
             move |_, _| Nested {
                 outer,
@@ -1426,7 +1427,7 @@ mod tests {
                 inner,
                 inner_enabled,
             },
-            cx,
+            cx.clone(),
         )
     }
 
@@ -1442,7 +1443,7 @@ mod tests {
 
     #[gpui::test]
     fn the_innermost_area_takes_the_whole_gesture(cx: &mut TestAppContext) {
-        let (areas, cx) = nested(cx, true);
+        let (areas, cx) = &mut nested(cx, true);
         let inner_origin = areas.inner.bounds().origin.y;
         scroll_at(cx, 150., 0., TouchPhase::Started);
         scroll_at(cx, 150., -200., TouchPhase::Moved);
@@ -1462,7 +1463,7 @@ mod tests {
     #[cfg(feature = "gpui-fast")]
     #[gpui::test]
     fn page_wheel_uses_the_viewport_of_each_nested_scroll_owner(cx: &mut TestAppContext) {
-        let (areas, cx) = nested(cx, true);
+        let (areas, cx) = &mut nested(cx, true);
         let inner_origin = areas.inner.bounds().origin;
         let page_down = |cx: &mut VisualTestContext| {
             cx.simulate_event(ScrollEvent {
@@ -1487,7 +1488,7 @@ mod tests {
 
     #[gpui::test]
     fn a_disabled_inner_area_still_keeps_its_scroll(cx: &mut TestAppContext) {
-        let (areas, cx) = nested(cx, false);
+        let (areas, cx) = &mut nested(cx, false);
         let inner_origin = areas.inner.bounds().origin.y;
         scroll_at(cx, 150., -50., TouchPhase::Moved);
         assert_eq!(areas.inner.offset().y, px(-50.), "the inner area scrolls");
@@ -1520,7 +1521,7 @@ mod tests {
     #[gpui::test]
     fn list_reverse_drag_preserves_events_before_the_next_frame(cx: &mut TestAppContext) {
         let handle = gpui::ListState::new(30, gpui::ListAlignment::Top, px(0.)).measure_all();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| ListTest(handle)
         });
@@ -1536,7 +1537,7 @@ mod tests {
     #[gpui::test]
     fn trackpad_release_between_frames_does_not_bounce_in_the_middle(cx: &mut TestAppContext) {
         let handle = gpui::ListState::new(30, gpui::ListAlignment::Top, px(0.)).measure_all();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| ListTest(handle)
         });
@@ -1569,7 +1570,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         let handle = gpui::ListState::new(30, gpui::ListAlignment::Top, px(0.)).measure_all();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| ListTest(handle)
         });
@@ -1600,7 +1601,7 @@ mod tests {
         for (start, delta, end) in [(-30., 50., 0.), (-970., -50., -1000.)] {
             let mut app = cx.new_app();
             let handle = gpui::ListState::new(30, gpui::ListAlignment::Top, px(0.)).measure_all();
-            let (_, cx) = app.add_window_view({
+            let (_, cx) = &mut app.add_window_view({
                 let handle = handle.clone();
                 move |_, _| ListTest(handle)
             });
@@ -1622,7 +1623,7 @@ mod tests {
     #[gpui::test]
     fn reverse_drag_consumes_stretch_before_scrolling_content(cx: &mut TestAppContext) {
         let handle = ScrollHandle::new();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| ScrollTest {
                 handle,
@@ -1645,7 +1646,7 @@ mod tests {
     #[gpui::test]
     fn touch_release_ignores_momentum_until_a_new_touch_takes_over(cx: &mut TestAppContext) {
         let handle = ScrollHandle::new();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| ScrollTest {
                 handle,
@@ -1678,7 +1679,7 @@ mod tests {
     #[gpui::test]
     fn phaseless_wheel_scrolls_back_right_after_bouncing(cx: &mut TestAppContext) {
         let handle = gpui::ListState::new(30, gpui::ListAlignment::Top, px(0.)).measure_all();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| ListTest(handle)
         });
@@ -1699,7 +1700,7 @@ mod tests {
     #[gpui::test]
     fn phaseless_wheel_bounces_again_only_after_a_pause(cx: &mut TestAppContext) {
         let handle = ScrollHandle::new();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| ScrollTest {
                 handle,
@@ -1715,7 +1716,7 @@ mod tests {
         scroll(cx, 50., TouchPhase::Moved);
         draw(cx);
         assert!(handle.bounds().origin.y <= bounced);
-        cx.executor().advance_clock(MOMENTUM_GAP);
+        cx.advance_clock(MOMENTUM_GAP);
         scroll(cx, 50., TouchPhase::Moved);
         draw(cx);
         assert!(handle.bounds().origin.y > bounced);
@@ -1725,7 +1726,7 @@ mod tests {
     #[gpui::test]
     fn tiny_drag_catching_momentum_does_not_start_a_reverse_fling(cx: &mut TestAppContext) {
         let handle = ScrollHandle::new();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| ScrollTest {
                 handle,
@@ -1771,7 +1772,7 @@ mod tests {
     #[gpui::test]
     fn deliberate_drag_after_catching_momentum_can_fling(cx: &mut TestAppContext) {
         let handle = ScrollHandle::new();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| ScrollTest {
                 handle,
@@ -1795,7 +1796,7 @@ mod tests {
     #[gpui::test]
     fn short_catch_release_still_stretches_past_the_edge(cx: &mut TestAppContext) {
         let handle = ScrollHandle::new();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| ScrollTest {
                 handle,
@@ -1822,7 +1823,7 @@ mod tests {
                 app.update(|cx| cx.set_reduce_motion(true));
             }
             let handle = ScrollHandle::new();
-            let (_, cx) = app.add_window_view({
+            let (_, cx) = &mut app.add_window_view({
                 let handle = handle.clone();
                 move |_, _| ScrollTest { handle, enabled }
             });
@@ -1850,7 +1851,7 @@ mod tests {
     #[gpui::test]
     fn diagonal_wobble_stays_with_the_stretch(cx: &mut TestAppContext) {
         let handle = ScrollHandle::new();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| ScrollTest {
                 handle,
@@ -2065,7 +2066,7 @@ mod tests {
 
         fn settle(cx: &mut VisualTestContext) {
             for _ in 0..120 {
-                cx.executor().advance_clock(Duration::from_millis(16));
+                cx.advance_clock(Duration::from_millis(16));
                 paint(cx);
             }
         }
@@ -2123,7 +2124,7 @@ mod tests {
             ] {
                 eprintln!("case: {}", case.name);
                 let mut app = cx.new_app();
-                let (areas, cx) = nested(&mut app, true);
+                let (areas, cx) = &mut nested(&mut app, true);
                 paint(cx);
                 let outer_origin = areas.outer.bounds().origin.y;
                 let relative_origin = areas.inner.bounds().origin.y - outer_origin;
@@ -2149,12 +2150,12 @@ mod tests {
 
         #[gpui::test]
         fn an_unmoved_touch_outlives_the_momentum_gap(cx: &mut TestAppContext) {
-            let (areas, cx) = nested(cx, true);
+            let (areas, cx) = &mut nested(cx, true);
             paint(cx);
             let outer_origin = areas.outer.bounds().origin.y;
             let relative_origin = areas.inner.bounds().origin.y - outer_origin;
             swipe(cx, 0., TouchPhase::Started);
-            cx.executor().advance_clock(Duration::from_millis(300));
+            cx.advance_clock(Duration::from_millis(300));
             paint(cx);
             swipe(cx, 30., TouchPhase::Moved);
             assert_outer_stretch(&areas, outer_origin, relative_origin);
@@ -2171,7 +2172,7 @@ mod tests {
                             "outer_owns={outer_owns}, terminal={terminal:?}, rest_millis={rest_millis}"
                         );
                         let mut app = cx.new_app();
-                        let (areas, cx) = nested(&mut app, true);
+                        let (areas, cx) = &mut nested(&mut app, true);
                         paint(cx);
                         let outer_origin = areas.outer.bounds().origin.y;
                         let inner_origin = areas.inner.bounds().origin.y;
@@ -2189,8 +2190,7 @@ mod tests {
                         let logical_inner = areas.inner.offset();
                         // A zero Moved after real movement is rest, not cancellation.
                         swipe(cx, 0., TouchPhase::Moved);
-                        cx.executor()
-                            .advance_clock(Duration::from_millis(rest_millis));
+                        cx.advance_clock(Duration::from_millis(rest_millis));
                         paint(cx);
                         assert_eq!(areas.outer.bounds().origin.y, held_outer);
                         assert_eq!(areas.inner.bounds().origin.y, held_inner);
@@ -2211,7 +2211,7 @@ mod tests {
                 for terminal in [TouchPhase::Ended, TouchPhase::Cancelled] {
                     eprintln!("outer_owns={outer_owns}, sideways terminal={terminal:?}");
                     let mut app = cx.new_app();
-                    let (areas, cx) = nested(&mut app, true);
+                    let (areas, cx) = &mut nested(&mut app, true);
                     paint(cx);
                     let outer_origin = areas.outer.bounds().origin.y;
                     let inner_origin = areas.inner.bounds().origin.y;
@@ -2247,7 +2247,7 @@ mod tests {
 
         #[gpui::test]
         fn an_acquired_outer_gesture_keeps_its_inward_reversal(cx: &mut TestAppContext) {
-            let (areas, cx) = nested(cx, true);
+            let (areas, cx) = &mut nested(cx, true);
             paint(cx);
             let outer_origin = areas.outer.bounds().origin.y;
             swipe(cx, 30., TouchPhase::Started);
@@ -2272,7 +2272,7 @@ mod tests {
             );
             assert_eq!(areas.outer.offset(), outer_offset);
             swipe(cx, 0., TouchPhase::Ended);
-            cx.executor().advance_clock(Duration::from_millis(300));
+            cx.advance_clock(Duration::from_millis(300));
             paint(cx);
             swipe(cx, -10., TouchPhase::Moved);
             assert_eq!(areas.outer.offset(), outer_offset);
@@ -2281,7 +2281,7 @@ mod tests {
 
         #[gpui::test]
         fn a_new_child_gesture_releases_the_previous_outer_edge(cx: &mut TestAppContext) {
-            let (areas, cx) = nested(cx, true);
+            let (areas, cx) = &mut nested(cx, true);
             paint(cx);
             let outer_origin = areas.outer.bounds().origin.y;
             swipe(cx, 30., TouchPhase::Started);
@@ -2300,14 +2300,14 @@ mod tests {
             for returning in [false, true] {
                 eprintln!("returning={returning}");
                 let mut app = cx.new_app();
-                let (areas, cx) = nested(&mut app, true);
+                let (areas, cx) = &mut nested(&mut app, true);
                 paint(cx);
                 let origin = areas.outer.bounds().origin.y;
                 packets(cx, 20., &[(30., TouchPhase::Started)]);
                 paint(cx);
                 if returning {
                     packets(cx, 20., &[(0., TouchPhase::Ended)]);
-                    cx.executor().advance_clock(Duration::from_millis(64));
+                    cx.advance_clock(Duration::from_millis(64));
                     paint(cx);
                 }
                 let caught = areas.outer.bounds().origin.y;
@@ -2315,7 +2315,7 @@ mod tests {
                 packets(cx, 20., &[(0., TouchPhase::Started)]);
                 paint(cx);
                 assert!((areas.outer.bounds().origin.y - caught).abs() < px(0.01));
-                cx.executor().advance_clock(Duration::from_millis(300));
+                cx.advance_clock(Duration::from_millis(300));
                 paint(cx);
                 assert!((areas.outer.bounds().origin.y - caught).abs() < px(0.01));
                 packets(cx, 20., &[(0., TouchPhase::Ended)]);
@@ -2335,7 +2335,7 @@ mod tests {
                             "outer_owns={outer_owns}, terminal={terminal:?}, paint_after_start={paint_after_start}"
                         );
                         let mut app = cx.new_app();
-                        let (areas, cx) = nested(&mut app, true);
+                        let (areas, cx) = &mut nested(&mut app, true);
                         if outer_owns {
                             areas
                                 .inner
@@ -2374,7 +2374,7 @@ mod tests {
                                 &[(60., TouchPhase::Moved)],
                             );
                             paint(cx);
-                            cx.executor().advance_clock(Duration::from_millis(16));
+                            cx.advance_clock(Duration::from_millis(16));
                             paint(cx);
                             assert_eq!(areas.outer.offset().y, px(0.));
                             assert_eq!(
@@ -2398,7 +2398,7 @@ mod tests {
                 for terminal in [TouchPhase::Ended, TouchPhase::Cancelled] {
                     eprintln!("outer_owns={outer_owns}, terminal={terminal:?}");
                     let mut app = cx.new_app();
-                    let (areas, cx) = nested(&mut app, true);
+                    let (areas, cx) = &mut nested(&mut app, true);
                     if outer_owns {
                         areas
                             .inner
@@ -2428,7 +2428,7 @@ mod tests {
                 for terminal_y in [150., 20.] {
                     eprintln!("terminal={terminal:?}, terminal_y={terminal_y}");
                     let mut app = cx.new_app();
-                    let (areas, cx) = nested(&mut app, true);
+                    let (areas, cx) = &mut nested(&mut app, true);
                     paint(cx);
                     let outer_origin = areas.outer.bounds().origin;
                     let inner_origin = areas.inner.bounds().origin;
@@ -2437,11 +2437,11 @@ mod tests {
                     // as Moved(0). Also terminate outside the original child.
                     packets(cx, terminal_y, &[(0., terminal)]);
                     paint(cx);
-                    cx.executor().advance_clock(Duration::from_millis(300));
+                    cx.advance_clock(Duration::from_millis(300));
                     paint(cx);
                     swipe(cx, 30., TouchPhase::Moved);
                     swipe(cx, 30., TouchPhase::Moved);
-                    cx.executor().advance_clock(Duration::from_millis(16));
+                    cx.advance_clock(Duration::from_millis(16));
                     paint(cx);
                     assert_eq!(areas.outer.offset().y, px(0.));
                     assert_eq!(areas.inner.offset().y, px(0.));
@@ -2519,10 +2519,10 @@ mod tests {
         fn participant(
             cx: &mut TestAppContext,
             kind: Participant,
-        ) -> (ScrollHandle, Child, &mut VisualTestContext) {
+        ) -> (ScrollHandle, Child, VisualTestContext) {
             cx.update(crate::init);
             let outer = ScrollHandle::new();
-            let (view, cx) = cx.add_window_view({
+            let (view, cx) = &mut cx.add_window_view({
                 let outer = outer.clone();
                 move |window, cx| {
                     let child = match kind {
@@ -2568,7 +2568,7 @@ mod tests {
                     "the packet must hit the intended participant"
                 );
             });
-            (outer, child, cx)
+            (outer, child, cx.clone())
         }
 
         fn child_geometry(child: &Child, cx: &mut VisualTestContext) -> (Pixels, Pixels, Pixels) {
@@ -2598,7 +2598,7 @@ mod tests {
             ] {
                 eprintln!("participant: {kind:?}");
                 let mut app = cx.new_app();
-                let (outer, child, cx) = participant(&mut app, kind);
+                let (outer, child, cx) = &mut participant(&mut app, kind);
                 let outer_origin = outer.bounds().origin.y;
                 let (_, child_origin, stretch) = child_geometry(&child, cx);
                 assert_eq!(stretch, px(0.));
@@ -2630,7 +2630,7 @@ mod tests {
                 for terminal in [TouchPhase::Ended, TouchPhase::Cancelled] {
                     eprintln!("participant: {kind:?}, terminal={terminal:?}");
                     let mut app = cx.new_app();
-                    let (outer, child, cx) = participant(&mut app, kind);
+                    let (outer, child, cx) = &mut participant(&mut app, kind);
                     let outer_origin = outer.bounds().origin.y;
                     let (_, child_origin, _) = child_geometry(&child, cx);
                     swipe(cx, 30., TouchPhase::Started);
@@ -2652,7 +2652,7 @@ mod tests {
             for terminal in [TouchPhase::Ended, TouchPhase::Cancelled] {
                 eprintln!("terminal={terminal:?}");
                 let mut app = cx.new_app();
-                let (outer, child, cx) = participant(&mut app, Participant::WrappedList);
+                let (outer, child, cx) = &mut participant(&mut app, Participant::WrappedList);
                 packets(cx, 150., &[(-20., TouchPhase::Started), (-30., terminal)]);
                 paint(cx);
                 assert_eq!(outer.offset().y, px(0.));
@@ -2671,7 +2671,7 @@ mod tests {
             visible_edge: bool,
             unclaimed_terminal: bool,
         ) {
-            let (areas, cx) = nested(cx, true);
+            let (areas, cx) = &mut nested(cx, true);
             paint(cx);
             let bottom = -areas.inner.max_offset().y;
             assert!(bottom < px(-20.));
@@ -2741,7 +2741,7 @@ mod tests {
                     "a terminal outside its viewport must release the old visible edge"
                 );
             } else {
-                cx.executor().advance_clock(Duration::from_millis(300));
+                cx.advance_clock(Duration::from_millis(300));
                 paint(cx);
                 packets(cx, inner.y.as_f32(), &[(-10., TouchPhase::Moved)]);
                 paint(cx);
@@ -2855,7 +2855,7 @@ mod tests {
             });
         }
 
-        fn siblings(cx: &mut TestAppContext) -> (Siblings, &mut VisualTestContext) {
+        fn siblings(cx: &mut TestAppContext) -> (Siblings, VisualTestContext) {
             cx.update(crate::init);
             let areas = Siblings {
                 outer: ScrollHandle::new(),
@@ -2863,7 +2863,7 @@ mod tests {
                 later: ScrollHandle::new(),
             };
             let render_areas = areas.clone();
-            let (_, cx) = cx.add_window_view(move |_, _| render_areas);
+            let (_, cx) = &mut cx.add_window_view(move |_, _| render_areas);
             draw(cx);
             areas.later.set_offset(point(px(0.), px(-250.)));
             draw(cx);
@@ -2878,7 +2878,7 @@ mod tests {
             assert_eq!(areas.outer.offset().y, px(0.));
             assert_eq!(areas.earlier.offset().y, px(0.));
             assert_eq!(areas.later.offset().y, px(-250.));
-            (areas, cx)
+            (areas, cx.clone())
         }
 
         fn packets(events: &[(f32, f32, TouchPhase)], cx: &mut VisualTestContext) {
@@ -2914,7 +2914,7 @@ mod tests {
             visible_stretch: bool,
             cx: &mut TestAppContext,
         ) {
-            let (areas, cx) = siblings(cx);
+            let (areas, cx) = &mut siblings(cx);
             let outer_origin = areas.outer.bounds().origin.y;
             let earlier_relative = areas.earlier.bounds().origin.y - outer_origin;
             let later_relative = areas.later.bounds().origin.y - outer_origin;
@@ -2956,7 +2956,7 @@ mod tests {
             assert_eq!(areas.later.offset().y, px(-300.));
 
             for _ in 0..120 {
-                cx.executor().advance_clock(Duration::from_millis(16));
+                cx.advance_clock(Duration::from_millis(16));
                 draw(cx);
             }
             trace("after 1920 ms of refreshed frames", &areas);
@@ -3013,7 +3013,7 @@ mod tests {
                 for visible_stretch in [false, true] {
                     eprintln!("terminal={terminal:?}, visible_stretch={visible_stretch}");
                     let mut app = cx.new_app();
-                    let (areas, cx) = siblings(&mut app);
+                    let (areas, cx) = &mut siblings(&mut app);
                     let outer_origin = areas.outer.bounds().origin.y;
                     let earlier_relative = areas.earlier.bounds().origin.y - outer_origin;
                     let later_relative = areas.later.bounds().origin.y - outer_origin;
@@ -3044,7 +3044,7 @@ mod tests {
                     assert_eq!(areas.later.offset().y, px(-300.));
                     draw(cx);
                     for _ in 0..120 {
-                        cx.executor().advance_clock(Duration::from_millis(16));
+                        cx.advance_clock(Duration::from_millis(16));
                         draw(cx);
                     }
                     trace(

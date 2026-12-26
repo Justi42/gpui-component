@@ -633,7 +633,7 @@ mod tests {
         });
         let x_reads = Rc::new(Cell::new(0));
         let titles = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view(|_, _| Candles {
+        let (_, cx) = &mut cx.add_window_view(|_, _| Candles {
             x_reads: x_reads.clone(),
             titles: titles.clone(),
         });
@@ -643,7 +643,9 @@ mod tests {
             x_reads.get() - before
         };
 
+        // The window opens with the pointer at its origin, over the chart.
         cx.simulate_mouse_move(point(px(-10.), px(-10.)), None, Default::default());
+        titles.set(0);
         let still = reads_in_a_frame(cx);
         assert_eq!(titles.get(), 0, "nothing is hovered");
 
@@ -710,7 +712,7 @@ mod tests {
 
         cx.update(crate::init);
         let ran = Rc::new(Cell::new(false));
-        let (_, cx) = cx.add_window_view(|_, _| Harness { ran: ran.clone() });
+        let (_, cx) = &mut cx.add_window_view(|_, _| Harness { ran: ran.clone() });
         cx.update(crate::test_redraw);
         assert!(ran.get());
     }
@@ -758,7 +760,7 @@ mod tests {
 
         cx.update(crate::init);
         let ran = Rc::new(Cell::new(false));
-        let (_, cx) = cx.add_window_view(|_, _| Harness { ran: ran.clone() });
+        let (_, cx) = &mut cx.add_window_view(|_, _| Harness { ran: ran.clone() });
         cx.update(crate::test_redraw);
         assert!(ran.get());
     }

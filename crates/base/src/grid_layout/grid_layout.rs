@@ -814,7 +814,7 @@ mod tests {
     ) -> (
         Entity<GridLayoutState>,
         Rc<RefCell<Vec<GridLayoutEvent>>>,
-        &mut VisualTestContext,
+        VisualTestContext,
     ) {
         harness_with(cx, None)
     }
@@ -825,7 +825,7 @@ mod tests {
     ) -> (
         Entity<GridLayoutState>,
         Rc<RefCell<Vec<GridLayoutEvent>>>,
-        &mut VisualTestContext,
+        VisualTestContext,
     ) {
         cx.update(crate::init);
         let state = cx.update(|cx| {
@@ -844,12 +844,12 @@ mod tests {
             })
             .detach();
         });
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             move |_, _| Harness { state, reflow }
         });
         draw(cx);
-        (state, events, cx)
+        (state, events, cx.clone())
     }
 
     fn draw(cx: &mut VisualTestContext) {
@@ -876,7 +876,7 @@ mod tests {
 
     #[gpui::test]
     fn dragging_an_item_moves_it_and_commits_on_release(cx: &mut TestAppContext) {
-        let (state, events, cx) = harness(cx);
+        let (state, events, cx) = &mut harness(cx);
 
         drag(
             cx,
@@ -897,7 +897,7 @@ mod tests {
 
     #[gpui::test]
     fn dragging_the_corner_resizes_an_item(cx: &mut TestAppContext) {
-        let (state, events, cx) = harness(cx);
+        let (state, events, cx) = &mut harness(cx);
         let row_height = cx.update(|window, _| rems(2.5).to_pixels(window.rem_size()));
         // Item `b` spans 400..790 across and two rows, with one gap, down.
         let corner = point(px(784.), row_height * 2. + px(4.));
@@ -920,7 +920,7 @@ mod tests {
 
     #[gpui::test]
     fn escape_cancels_a_drag(cx: &mut TestAppContext) {
-        let (state, events, cx) = harness(cx);
+        let (state, events, cx) = &mut harness(cx);
 
         drag(
             cx,
@@ -938,7 +938,7 @@ mod tests {
 
     #[gpui::test]
     fn arrow_keys_move_the_clicked_item_and_tab_leaves_the_grid(cx: &mut TestAppContext) {
-        let (state, events, cx) = harness(cx);
+        let (state, events, cx) = &mut harness(cx);
 
         cx.simulate_click(point(px(50.), px(30.)), Modifiers::default());
         draw(cx);
@@ -982,7 +982,7 @@ mod tests {
 
     #[gpui::test]
     fn selecting_an_item_is_announced_once_per_change(cx: &mut TestAppContext) {
-        let (state, _, cx) = harness(cx);
+        let (state, _, cx) = &mut harness(cx);
         let selections = selections(&state, cx);
 
         cx.simulate_click(point(px(50.), px(30.)), Modifiers::default());
@@ -1003,7 +1003,7 @@ mod tests {
 
     #[gpui::test]
     fn a_reflowed_grid_shows_a_copy_and_edits_nothing(cx: &mut TestAppContext) {
-        let (state, events, cx) = harness_with(cx, Some(1));
+        let (state, events, cx) = &mut harness_with(cx, Some(1));
         let stored = state.read_with(cx, |state, _| state.areas().to_vec());
 
         // `b` is stacked under `a`, which now spans the full width.

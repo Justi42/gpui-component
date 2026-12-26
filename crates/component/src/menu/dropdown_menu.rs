@@ -354,7 +354,7 @@ mod tests {
         let menu = Rc::new(RefCell::new(None::<WeakEntity<PopupMenu>>));
 
         {
-            let (_, cx) = cx.add_window_view(|_, _| MenuProbeRoot { menu: menu.clone() });
+            let (_, mut cx) = cx.add_window_view(|_, _| MenuProbeRoot { menu: menu.clone() });
             cx.update(|window, cx| window.draw(cx).clear(cx));
 
             // Click the trigger; the menu opens and is left open.
@@ -363,7 +363,7 @@ mod tests {
                 MouseButton::Left,
                 Default::default(),
             );
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             assert!(
                 menu.borrow()
                     .as_ref()
@@ -399,7 +399,7 @@ mod tests {
             cx.bind_keys([KeyBinding::new("ctrl-c", CopyText, Some(CONTEXT))]);
         });
         let frames = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let frames = frames.clone();
             move |_, _| TestRoot { frames }
         });
@@ -412,6 +412,7 @@ mod tests {
             MouseButton::Left,
             Default::default(),
         );
+        cx.run_frame();
 
         assert_eq!(
             frames.get(),

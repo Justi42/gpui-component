@@ -109,7 +109,7 @@ serde_json.workspace = true
 smallvec.workspace = true
 smol.workspace = true
 # Only to find the files an SVG image references; GPUI's version, which renders it.
-usvg = { version = "0.49", default-features = false }
+usvg = { version = "0.51", default-features = false }
 tracing.workspace = true
 
 [dev-dependencies]

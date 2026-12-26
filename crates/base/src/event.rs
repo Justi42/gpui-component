@@ -14,8 +14,7 @@ pub(crate) fn wheel_pixels(
     }
     #[cfg(not(feature = "gpui-fast"))]
     {
-        let _ = viewport;
-        delta.pixel_delta(line_height)
+        delta.pixel_delta(line_height, viewport)
     }
 }
 

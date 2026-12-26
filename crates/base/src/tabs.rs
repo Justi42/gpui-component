@@ -78,7 +78,7 @@ impl Tab {
     /// Sets this tab's one-based position and the tab list's total size, so
     /// assistive technology can announce "tab 2 of 5".
     pub fn set_position(mut self, position: usize, size: usize) -> Self {
-        self.position_in_set = position.checked_sub(1);
+        self.position_in_set = Some(position);
         self.size_of_set = Some(size);
         self
     }
@@ -594,23 +594,23 @@ mod tests {
     fn harness(
         cx: &mut gpui::TestAppContext,
         disabled: bool,
-    ) -> (&mut VisualTestContext, Rc<Cell<usize>>) {
+    ) -> (VisualTestContext, Rc<Cell<usize>>) {
         let clicks = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let clicks = clicks.clone();
             move |_, _| TabHarness { disabled, clicks }
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, clicks)
+        (cx.clone(), clicks)
     }
 
     #[gpui::test]
     fn pointer_activation_and_disabled_gating_match_tabs(cx: &mut gpui::TestAppContext) {
-        let (cx, clicks) = harness(cx, false);
+        let (cx, clicks) = &mut harness(cx, false);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         assert_eq!(clicks.get(), 1);
 
-        let (cx, clicks) = harness(cx, true);
+        let (cx, clicks) = &mut harness(cx, true);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         assert_eq!(clicks.get(), 0);
     }
@@ -648,7 +648,7 @@ mod tests {
         }
 
         let captured = Arc::new(Mutex::new((None, None)));
-        let (_, context) = cx.add_window_view({
+        let (_, context) = &mut cx.add_window_view({
             let captured = captured.clone();
             move |_, _| AlignmentProbe(captured)
         });
@@ -712,7 +712,7 @@ mod tests {
 
         let captured: Captured = Arc::new(Mutex::new(None));
         let result = captured.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| Probe(captured));
+        let (_, cx) = &mut cx.add_window_view(move |_, _| Probe(captured));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let (selected, disabled) = result.lock().unwrap().take().unwrap();
 
@@ -757,7 +757,7 @@ mod tests {
             }
         }
 
-        let (_, cx) = cx.add_window_view(|_, _| Probe);
+        let (_, cx) = &mut cx.add_window_view(|_, _| Probe);
         cx.simulate_accessibility_activation();
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let json = cx
@@ -820,13 +820,13 @@ mod tests {
             }
         }
 
-        struct Fixture<'a> {
-            cx: &'a mut VisualTestContext,
+        struct Fixture {
+            cx: VisualTestContext,
             activated: Rc<RefCell<Vec<usize>>>,
             after: FocusHandle,
         }
 
-        impl Fixture<'_> {
+        impl Fixture {
             /// A full key press: GPUI activates a focused element on release.
             fn press(&mut self, key: &'static str) {
                 self.cx.simulate_keystrokes(key);
@@ -843,7 +843,7 @@ mod tests {
             }
         }
 
-        fn fixture(cx: &mut TestAppContext, axis: Axis, selected: usize) -> Fixture<'_> {
+        fn fixture(cx: &mut TestAppContext, axis: Axis, selected: usize) -> Fixture {
             fixture_with_tab_stop(cx, axis, selected, true)
         }
 
@@ -852,9 +852,9 @@ mod tests {
             axis: Axis,
             selected: usize,
             tab_stop: bool,
-        ) -> Fixture<'_> {
+        ) -> Fixture {
             let activated: Rc<RefCell<Vec<usize>>> = Rc::default();
-            let (view, cx) = cx.add_window_view({
+            let (view, cx) = &mut cx.add_window_view({
                 let activated = activated.clone();
                 move |window, cx| {
                     let before = cx.focus_handle().tab_stop(true);
@@ -880,7 +880,7 @@ mod tests {
             // the window root; moving to the next tab stop is what it does.
             cx.update(|window, cx| window.focus_next(cx));
             Fixture {
-                cx,
+                cx: cx.clone(),
                 activated,
                 after,
             }
@@ -983,7 +983,7 @@ mod tests {
         #[gpui::test]
         fn first_frame_schedules_a_refresh_to_install_the_tab_stop(cx: &mut TestAppContext) {
             let activated: Rc<RefCell<Vec<usize>>> = Rc::default();
-            let (view, cx) = cx.add_window_view({
+            let (view, cx) = &mut cx.add_window_view({
                 let activated = activated.clone();
                 move |window, cx| {
                     let before = cx.focus_handle().tab_stop(true);

@@ -113,7 +113,7 @@ fn controlled_change_callbacks_preserve_activation_and_replace_aliases(cx: &mut 
         ] {
             for disabled in [false, true] {
                 let requests = Rc::new(RefCell::new(Vec::new()));
-                let (_, visual) = cx.add_window_view({
+                let (_, visual) = &mut cx.add_window_view({
                     let requests = requests.clone();
                     move |_, _| Harness {
                         control,
@@ -189,7 +189,7 @@ fn owner_applies_requested_value_before_the_next_activation(cx: &mut TestAppCont
     }
 
     cx.update(gpui_component::init);
-    let (owner, visual) = cx.add_window_view(|_, _| Owner {
+    let (owner, visual) = &mut cx.add_window_view(|_, _| Owner {
         checked: false,
         requests: vec![],
     });

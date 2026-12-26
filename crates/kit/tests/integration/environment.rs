@@ -56,8 +56,9 @@ fn resize_and_display_scale_keep_input_state_and_pointer_targets(cx: &mut TestAp
         .unwrap();
 
     for (width, scale) in [(320., 2.), (800., 1.25), (640., 1.)] {
-        cx.simulate_window_resize(handle.into(), size(px(width), px(360.)));
-        cx.simulate_window_scale_factor_change(handle.into(), scale);
+        let platform_window = cx.platform().window(handle.into()).expect("open window");
+        platform_window.simulate_resize(size(px(width), px(360.)));
+        platform_window.simulate_scale_factor_change(scale);
         cx.update_window(handle.into(), |_, window, cx| {
             window.render_frame(cx);
             assert_eq!(window.viewport_size(), size(px(width), px(360.)));
@@ -159,13 +160,13 @@ fn link_pointer_activation_opens_url_and_notifies_owner(cx: &mut TestAppContext)
     let (handle, link) = common::open_window(cx, Some(size(px(320.), px(120.))), |_, cx| {
         cx.new(|_| DocumentationLink { activations: 0 })
     });
-    assert_eq!(cx.opened_url(), None);
+    assert_eq!(cx.platform().opened_url(), None);
     cx.update_window(handle.into(), |_, window, cx| {
         window.click("documentation-target", cx);
     })
     .unwrap();
     assert_eq!(
-        cx.opened_url().as_deref(),
+        cx.platform().opened_url().as_deref(),
         Some("https://gpui-kit.com/docs/testing")
     );
     cx.update(|cx| assert_eq!(link.read(cx).activations, 1));

@@ -1465,7 +1465,7 @@ mod measurement_tests {
     #[gpui::test]
     fn scroll_bounce_list_accepts_a_reverse_wheel_during_return(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|window, cx| {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| {
             BounceList(cx.new(|cx| ListState::new(Delegate { counts: vec![40] }, window, cx)))
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
@@ -1491,8 +1491,7 @@ mod measurement_tests {
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let end = state.read_with(cx, |state, _| state.scroll_handle.offset().y);
         assert!(end < px(0.));
-        cx.executor()
-            .advance_clock(std::time::Duration::from_millis(200));
+        cx.advance_clock(std::time::Duration::from_millis(200));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         wheel(cx, 2.);
         assert!(state.read_with(cx, |state, _| state.scroll_handle.offset().y) > end);
@@ -1501,7 +1500,7 @@ mod measurement_tests {
     #[gpui::test]
     fn scrolling_to_the_top_supersedes_a_pending_scroll(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.draw(
             gpui::point(px(0.), px(0.)),
             size(px(300.), px(300.)),
@@ -1553,7 +1552,7 @@ mod measurement_tests {
         cx.update(crate::init);
         for (hold, expected_short) in [(false, px(36.)), (true, px(200.))] {
             let height = std::rc::Rc::new(std::cell::Cell::new(px(0.)));
-            let (view, cx) = cx.add_window_view({
+            let (view, cx) = &mut cx.add_window_view({
                 let height = height.clone();
                 move |window, cx| HeightProbe {
                     list: cx.new(|cx| ListState::new(Delegate { counts: vec![40] }, window, cx)),
@@ -1592,7 +1591,7 @@ mod measurement_tests {
         use crate::searchable_list::{SearchableVec, adapter::SearchableListAdapter};
 
         cx.update(crate::init);
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.draw(
             gpui::point(px(0.), px(0.)),
             size(px(300.), px(300.)),
@@ -1637,7 +1636,7 @@ mod measurement_tests {
     #[gpui::test]
     fn measures_an_existing_row_when_the_requested_item_is_absent(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.draw(
             gpui::point(px(0.), px(0.)),
             size(px(300.), px(300.)),
@@ -1694,7 +1693,7 @@ mod measurement_tests {
     #[gpui::test]
     fn list_state_has_list_role(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.draw(
             gpui::point(px(0.), px(0.)),
             size(px(300.), px(300.)),
@@ -1765,7 +1764,7 @@ mod measurement_tests {
     #[gpui::test]
     fn measures_section_chrome_from_a_section_that_renders(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.draw(
             gpui::point(px(0.), px(0.)),
             size(px(300.), px(300.)),
@@ -1808,7 +1807,7 @@ mod measurement_tests {
     #[gpui::test]
     fn list_rows_are_numbered_across_sections(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.draw(
             gpui::point(px(0.), px(0.)),
             size(px(300.), px(300.)),
@@ -1827,7 +1826,8 @@ mod measurement_tests {
                         element.write_a11y_info(&mut node);
                         assert_eq!(
                             node.position_in_set(),
-                            Some(position),
+                            // AccessKit counts from zero.
+                            Some(position - 1),
                             "position of {index}"
                         );
                         assert_eq!(node.size_of_set(), Some(5), "set size for {index}");
@@ -1981,11 +1981,11 @@ mod multiple_selection_tests {
     ) -> (
         Entity<ListState<SelectDelegate>>,
         Rc<RefCell<Events>>,
-        &mut VisualTestContext,
+        VisualTestContext,
     ) {
         cx.update(crate::init);
         let events = Rc::new(RefCell::new(Events::default()));
-        let (view, cx) = cx.add_window_view({
+        let (view, cx) = &mut cx.add_window_view({
             let events = events.clone();
             move |window, cx| {
                 let list = cx.new(|cx| ListState::new(delegate, window, cx).multiple(multiple));
@@ -2014,7 +2014,7 @@ mod multiple_selection_tests {
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let list = view.read_with(cx, |view, _| view.list.clone());
-        (list, events, cx)
+        (list, events, cx.clone())
     }
 
     fn item(section: usize, row: usize) -> IndexPath {
@@ -2053,7 +2053,7 @@ mod multiple_selection_tests {
 
     #[gpui::test]
     fn a_click_selects_without_confirming_and_a_double_click_confirms(cx: &mut TestAppContext) {
-        let (list, events, cx) = open_list(cx, SelectDelegate::new(&[4], false), true);
+        let (list, events, cx) = &mut open_list(cx, SelectDelegate::new(&[4], false), true);
         let secondary = cx.update(|_, cx| Modifiers::secondary_key(cx));
 
         click(cx, item(0, 1), Modifiers::default(), 1);
@@ -2080,7 +2080,7 @@ mod multiple_selection_tests {
 
     #[gpui::test]
     fn ranges_run_across_sections(cx: &mut TestAppContext) {
-        let (list, _, cx) = open_list(cx, SelectDelegate::new(&[2, 0, 3], false), true);
+        let (list, _, cx) = &mut open_list(cx, SelectDelegate::new(&[2, 0, 3], false), true);
 
         click(cx, item(0, 1), Modifiers::default(), 1);
         click(cx, item(2, 1), Modifiers::shift(), 1);
@@ -2120,7 +2120,7 @@ mod multiple_selection_tests {
     #[gpui::test]
     fn keyed_items_keep_their_selection_through_a_search(cx: &mut TestAppContext) {
         // Ids 1..=6 in two sections: [1, 2, 3] and [4, 5, 6].
-        let (list, _, cx) = open_list(cx, SelectDelegate::new(&[3, 3], true), true);
+        let (list, _, cx) = &mut open_list(cx, SelectDelegate::new(&[3, 3], true), true);
         cx.update(|window, cx| {
             list.update(cx, |list, cx| {
                 list.set_selected_indices([item(0, 1), item(1, 0), item(1, 2)], window, cx);
@@ -2137,7 +2137,7 @@ mod multiple_selection_tests {
 
         // Without keys the selection would point at other items, so a
         // search clears it.
-        let (list, _, cx) = open_list(cx, SelectDelegate::new(&[3, 3], false), true);
+        let (list, _, cx) = &mut open_list(cx, SelectDelegate::new(&[3, 3], false), true);
         cx.update(|window, cx| {
             list.update(cx, |list, cx| {
                 list.set_selected_indices([item(0, 1)], window, cx);
@@ -2149,7 +2149,7 @@ mod multiple_selection_tests {
 
     #[gpui::test]
     fn selection_events_fire_only_when_the_selection_changes(cx: &mut TestAppContext) {
-        let (list, events, cx) = open_list(cx, SelectDelegate::new(&[5], false), true);
+        let (list, events, cx) = &mut open_list(cx, SelectDelegate::new(&[5], false), true);
 
         click(cx, item(0, 0), Modifiers::default(), 1);
         click(cx, item(0, 0), Modifiers::default(), 1);
@@ -2167,7 +2167,7 @@ mod multiple_selection_tests {
 
     #[gpui::test]
     fn a_double_click_confirms_only_that_item_whatever_the_modifiers(cx: &mut TestAppContext) {
-        let (list, events, cx) = open_list(cx, SelectDelegate::new(&[4], false), true);
+        let (list, events, cx) = &mut open_list(cx, SelectDelegate::new(&[4], false), true);
         let secondary = cx.update(|_, cx| Modifiers::secondary_key(cx));
         let delegate_index = |cx: &mut VisualTestContext| {
             list.read_with(cx, |list, _| list.delegate().selected_index)
@@ -2198,7 +2198,7 @@ mod multiple_selection_tests {
 
     #[gpui::test]
     fn a_search_without_keys_also_forgets_the_anchor(cx: &mut TestAppContext) {
-        let (list, _, cx) = open_list(cx, SelectDelegate::new(&[6], false), true);
+        let (list, _, cx) = &mut open_list(cx, SelectDelegate::new(&[6], false), true);
         click(cx, item(0, 4), Modifiers::default(), 1);
         cx.update(|window, cx| list.update(cx, |list, cx| list.set_query("even", window, cx)));
         cx.update(|window, cx| window.draw(cx).clear(cx));
@@ -2217,7 +2217,7 @@ mod multiple_selection_tests {
 
     #[gpui::test]
     fn a_single_selection_list_still_confirms_on_click(cx: &mut TestAppContext) {
-        let (list, events, cx) = open_list(cx, SelectDelegate::new(&[3], true), false);
+        let (list, events, cx) = &mut open_list(cx, SelectDelegate::new(&[3], true), false);
 
         click(cx, item(0, 2), Modifiers::shift(), 1);
         assert_eq!(events.borrow().confirmed, vec![item(0, 2)]);
@@ -2232,7 +2232,7 @@ mod multiple_selection_tests {
     fn a_disabled_item_is_never_selected(cx: &mut TestAppContext) {
         // Ids start at 1, so id 3 is the third item.
         let delegate = SelectDelegate::new(&[5], false).disabled(&[3]);
-        let (list, events, cx) = open_list(cx, delegate, true);
+        let (list, events, cx) = &mut open_list(cx, delegate, true);
         let act = |cx: &mut VisualTestContext,
                    f: &dyn Fn(
             &mut ListState<SelectDelegate>,
@@ -2290,7 +2290,7 @@ mod multiple_selection_tests {
     #[gpui::test]
     fn clicking_a_disabled_item_does_nothing(cx: &mut TestAppContext) {
         let delegate = SelectDelegate::new(&[3], false).disabled(&[2]);
-        let (list, events, cx) = open_list(cx, delegate, true);
+        let (list, events, cx) = &mut open_list(cx, delegate, true);
         let secondary = cx.update(|_, cx| Modifiers::secondary_key(cx));
 
         click(cx, item(0, 0), Modifiers::default(), 1);

@@ -317,7 +317,7 @@ mod tests {
     fn a_disabled_stepper_item_marks_its_node_disabled(cx: &mut gpui::TestAppContext) {
         cx.update(|cx| crate::init(cx));
         let nodes = std::rc::Rc::default();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let nodes = std::rc::Rc::clone(&nodes);
             move |_, _| Probe { nodes }
         });
@@ -334,7 +334,7 @@ mod tests {
     fn a_stepper_item_reports_its_position_and_set_size(cx: &mut gpui::TestAppContext) {
         cx.update(|cx| crate::init(cx));
         let nodes = std::rc::Rc::default();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let nodes = std::rc::Rc::clone(&nodes);
             move |_, _| Probe { nodes }
         });
@@ -343,7 +343,8 @@ mod tests {
         let nodes = nodes.borrow();
         let (_, node) = &nodes[0];
         assert_eq!(node.role(), Role::ListItem);
-        assert_eq!(node.position_in_set(), Some(2));
+        // AccessKit counts from zero, so this is the second step.
+        assert_eq!(node.position_in_set(), Some(1));
         assert_eq!(node.size_of_set(), Some(3));
     }
 }

@@ -242,9 +242,9 @@ mod tests {
         }
     }
 
-    fn harness(cx: &mut TestAppContext) -> (&mut VisualTestContext, gpui::Entity<Harness>) {
+    fn harness(cx: &mut TestAppContext) -> (VisualTestContext, gpui::Entity<Harness>) {
         cx.update(crate::init);
-        let (state, cx) = cx.add_window_view(|_, cx| Harness::new(cx));
+        let (state, mut cx) = cx.add_window_view(|_, cx| Harness::new(cx));
         cx.update(|window, cx| {
             let content_focus = state.read(cx).content_focus.clone();
             content_focus.focus(window, cx);
@@ -255,7 +255,7 @@ mod tests {
 
     #[gpui::test]
     fn escape_dismisses_then_closes_and_restores_trigger_focus(cx: &mut TestAppContext) {
-        let (cx, state) = harness(cx);
+        let (cx, state) = &mut harness(cx);
         cx.simulate_keystrokes("escape");
 
         cx.update(|window, cx| {
@@ -272,7 +272,7 @@ mod tests {
 
     #[gpui::test]
     fn enter_confirms_without_dismissing_while_open(cx: &mut TestAppContext) {
-        let (cx, state) = harness(cx);
+        let (cx, state) = &mut harness(cx);
         cx.simulate_keystrokes("enter");
 
         cx.update(|_, cx| {
@@ -286,7 +286,7 @@ mod tests {
 
     #[gpui::test]
     fn names_the_root_and_reports_its_value(cx: &mut TestAppContext) {
-        let (cx, _) = harness(cx);
+        let (cx, _) = &mut harness(cx);
         cx.update(|window, _| {
             let combobox = crate::test_support::snapshots(window)
                 .into_iter()

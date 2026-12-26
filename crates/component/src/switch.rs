@@ -411,11 +411,11 @@ mod tests {
     fn harness(
         cx: &mut TestAppContext,
         disabled: bool,
-    ) -> (&mut VisualTestContext, Rc<Cell<usize>>, Rc<Cell<usize>>) {
+    ) -> (VisualTestContext, Rc<Cell<usize>>, Rc<Cell<usize>>) {
         cx.update(crate::init);
         let toggles = Rc::new(Cell::new(0));
         let parent_clicks = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let toggles = toggles.clone();
             let parent_clicks = parent_clicks.clone();
             move |_, _| SwitchHarness {
@@ -425,7 +425,7 @@ mod tests {
             }
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, toggles, parent_clicks)
+        (cx.clone(), toggles, parent_clicks)
     }
 
     fn activate_key(cx: &mut VisualTestContext, key: &str) {
@@ -441,7 +441,7 @@ mod tests {
 
     #[gpui::test]
     fn canonical_pointer_activation_fires_once_and_focuses(cx: &mut TestAppContext) {
-        let (cx, toggles, _) = harness(cx, false);
+        let (cx, toggles, _) = &mut harness(cx, false);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
 
         assert_eq!(toggles.get(), 1);
@@ -450,7 +450,7 @@ mod tests {
 
     #[gpui::test]
     fn canonical_switch_supports_tab_enter_and_space(cx: &mut TestAppContext) {
-        let (cx, toggles, _) = harness(cx, false);
+        let (cx, toggles, _) = &mut harness(cx, false);
         cx.update(|window, cx| window.focus_next(cx));
         cx.update(|window, cx| assert!(window.focused(cx).is_some()));
 
@@ -462,7 +462,7 @@ mod tests {
 
     #[gpui::test]
     fn canonical_disabled_switch_is_inert_and_blocks_parent(cx: &mut TestAppContext) {
-        let (cx, toggles, parent_clicks) = harness(cx, true);
+        let (cx, toggles, parent_clicks) = &mut harness(cx, true);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
 
         assert_eq!(toggles.get(), 0);
@@ -490,9 +490,9 @@ mod tests {
         cx: &mut TestAppContext,
         disabled: bool,
         focus_ring: bool,
-    ) -> &mut VisualTestContext {
+    ) -> VisualTestContext {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(move |_, _| FocusRingHarness {
+        let (_, mut cx) = cx.add_window_view(move |_, _| FocusRingHarness {
             disabled,
             focus_ring,
         });
@@ -509,7 +509,7 @@ mod tests {
 
     #[gpui::test]
     fn focus_ring_hugs_the_track_when_the_switch_is_focused(cx: &mut TestAppContext) {
-        let cx = focus_ring_harness(cx, false, true);
+        let cx = &mut focus_ring_harness(cx, false, true);
         assert!(
             cx.debug_bounds("focus-ring").is_none(),
             "an unfocused switch draws no ring"
@@ -535,7 +535,7 @@ mod tests {
 
     #[gpui::test]
     fn focus_not_from_the_keyboard_draws_no_ring(cx: &mut TestAppContext) {
-        let cx = focus_ring_harness(cx, false, true);
+        let cx = &mut focus_ring_harness(cx, false, true);
         cx.update(|window, cx| window.focus_next(cx));
         cx.update(|window, cx| {
             assert!(window.focused(cx).is_some());
@@ -551,7 +551,7 @@ mod tests {
 
     #[gpui::test]
     fn focus_ring_can_be_turned_off(cx: &mut TestAppContext) {
-        let cx = focus_ring_harness(cx, false, false);
+        let cx = &mut focus_ring_harness(cx, false, false);
         keyboard_focus_next(cx);
         cx.update(|window, cx| {
             assert!(window.focused(cx).is_some());
@@ -566,7 +566,7 @@ mod tests {
 
     #[gpui::test]
     fn disabled_switch_takes_no_focus_and_draws_no_ring(cx: &mut TestAppContext) {
-        let cx = focus_ring_harness(cx, true, true);
+        let cx = &mut focus_ring_harness(cx, true, true);
         cx.update(|window, cx| window.focus_next(cx));
         cx.update(|window, cx| {
             assert!(window.focused(cx).is_none());
@@ -607,7 +607,7 @@ mod tests {
         ] {
             for checked in [false, true] {
                 for disabled in [false, true] {
-                    let (_, cx) = cx.add_window_view(move |_, _| NarrowSwitch {
+                    let (_, cx) = &mut cx.add_window_view(move |_, _| NarrowSwitch {
                         size,
                         checked,
                         disabled,
@@ -640,7 +640,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| LabelHarness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| LabelHarness);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         let bounds = cx
@@ -680,7 +680,7 @@ mod tests {
 
         cx.update(crate::init);
 
-        let (_, cx_right) = cx.add_window_view(|_, _| LabelSideHarness { side: Side::Right });
+        let (_, cx_right) = &mut cx.add_window_view(|_, _| LabelSideHarness { side: Side::Right });
         cx_right.update(|window, cx| window.draw(cx).clear(cx));
         let bar_right = cx_right.debug_bounds("switch-bar").unwrap();
         let label_right = cx_right.debug_bounds("switch-label").unwrap();
@@ -689,7 +689,7 @@ mod tests {
             "Side::Right must place the label to the right of the track in LTR"
         );
 
-        let (_, cx_left) = cx.add_window_view(|_, _| LabelSideHarness { side: Side::Left });
+        let (_, cx_left) = &mut cx.add_window_view(|_, _| LabelSideHarness { side: Side::Left });
         cx_left.update(|window, cx| window.draw(cx).clear(cx));
         let bar_left = cx_left.debug_bounds("switch-bar").unwrap();
         let label_left = cx_left.debug_bounds("switch-label").unwrap();
@@ -718,7 +718,7 @@ mod tests {
     fn a_disabled_switch_adopts_the_new_thumb_position_without_animating(cx: &mut TestAppContext) {
         cx.update(crate::init);
         for disabled in [false, true] {
-            let (entity, cx) = cx.add_window_view(|_, _| DisabledMotionHarness {
+            let (entity, cx) = &mut cx.add_window_view(|_, _| DisabledMotionHarness {
                 disabled,
                 checked: false,
             });
@@ -750,7 +750,7 @@ mod tests {
 
     #[gpui::test]
     fn the_tooltip_covers_the_whole_switch_including_its_label(cx: &mut TestAppContext) {
-        use gpui::AppContext as _;
+        use gpui::{AppContext as _, TestForegroundExecutorExt as _};
         use std::time::Duration;
 
         struct TooltipHarness;
@@ -790,7 +790,7 @@ mod tests {
             .debug_bounds("switch-label")
             .expect("the label must participate in prepaint");
         cx.simulate_mouse_move(label.center(), None, Default::default());
-        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.advance_clock(Duration::from_secs(1));
         cx.run_until_parked();
         cx.update(|window, cx| {
             let _ = window.draw(cx);

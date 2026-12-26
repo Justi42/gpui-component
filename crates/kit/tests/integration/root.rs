@@ -163,6 +163,7 @@ fn cached_content_does_not_duplicate_automatic_layers(cx: &mut TestAppContext) {
         assert!(window.find("notification").visible());
     })
     .unwrap();
+    cx.run_until_parked_with_frame();
     let first_renders = renders.get();
     assert!(first_renders > 0);
     cx.update_window(handle.into(), |_, window, cx| {

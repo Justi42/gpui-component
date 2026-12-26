@@ -340,7 +340,7 @@ mod tests {
         }
 
         let owner = cx.update(|cx| cx.new(|_| ()).entity_id());
-        let (_, cx) = cx.add_window_view(|_, _| Empty);
+        let (_, cx) = &mut cx.add_window_view(|_, _| Empty);
         cx.update(|window, cx| {
             let default_frame = InputBase::new("default")
                 .accessibility_label("Email")

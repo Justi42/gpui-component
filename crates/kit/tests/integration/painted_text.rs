@@ -108,7 +108,7 @@ fn rich_tooltips_paint_parsed_text(cx: &mut TestAppContext) {
     ] {
         cx.update_window(handle.into(), |_, window, cx| window.hover(trigger, cx))
             .unwrap();
-        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.advance_clock(Duration::from_secs(1));
         cx.run_until_parked();
         cx.update_window(handle.into(), |_, window, cx| {
             window.render_frame(cx);

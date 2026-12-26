@@ -955,7 +955,7 @@ mod tests {
     fn the_menu_side_is_recorded_on_open_and_reset_on_close(cx: &mut TestAppContext) {
         cx.update(crate::init);
         for at_bottom in [false, true] {
-            let (view, cx) = cx.add_window_view(|window, cx| {
+            let (view, cx) = &mut cx.add_window_view(|window, cx| {
                 let items = (0..30).map(|ix| format!("Item {ix}")).collect::<Vec<_>>();
                 MenuSideProbe {
                     state: cx.new(|cx| {
@@ -1003,7 +1003,9 @@ mod tests {
     }
 
     fn assert_list_is_shortened_beside_its_trigger(beyond_window: bool, cx: &mut TestAppContext) {
-        use gpui::{Bounds, WindowBounds, WindowOptions, point, px, size};
+        use gpui::{
+            Bounds, TestForegroundExecutorExt as _, WindowBounds, WindowOptions, point, px, size,
+        };
 
         cx.update(crate::init);
         cx.update(|cx| gpui_base::set_popups_beyond_window(beyond_window, cx));
@@ -1054,7 +1056,7 @@ mod tests {
 
         state.update(cx, |state, cx| state.set_open(true, cx));
         for _ in 0..3 {
-            cx.update(|window, cx| window.simulate_next_frame(cx));
+            cx.run_frame();
         }
 
         let (trigger, placed) = state.read_with(cx, |state, _| {
@@ -1078,7 +1080,7 @@ mod tests {
     #[gpui::test]
     fn opening_the_menu_reveals_the_selected_item(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|window, cx| {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| {
             let items = (0..40).map(|ix| format!("Item {ix}")).collect::<Vec<_>>();
             MenuSideProbe {
                 state: cx.new(|cx| {
@@ -1194,7 +1196,7 @@ mod tests {
         for (searchable, at_bottom) in [(false, false), (true, false), (false, true), (true, true)]
         {
             let probe = Rc::new(RefCell::new(Vec::new()));
-            let (view, cx) = cx.add_window_view(|window, cx| {
+            let (view, cx) = &mut cx.add_window_view(|window, cx| {
                 let items = (0..30)
                     .map(|ix| PaintedItem {
                         title: format!("Item {ix}").into(),
@@ -1214,8 +1216,7 @@ mod tests {
 
             state.update(cx, |state, cx| state.set_open(true, cx));
             cx.update(|window, cx| window.draw(cx).clear(cx));
-            cx.background_executor
-                .advance_clock(std::time::Duration::from_millis(151));
+            cx.advance_clock(std::time::Duration::from_millis(151));
             probe.borrow_mut().clear();
             cx.update(|window, cx| window.draw(cx).clear(cx));
 
@@ -1267,7 +1268,7 @@ mod tests {
     #[gpui::test]
     fn an_explicit_accessibility_label_does_not_replace_the_placeholder(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         cx.update(|window, cx| {
             let items = SearchableVec::new(vec!["Rust", "Go", "C++"]);
             let state = cx.new(|cx| SelectState::new(items, None, window, cx));
@@ -1341,7 +1342,7 @@ mod tests {
     #[gpui::test]
     fn the_popup_rows_are_named_after_their_titles(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|window, cx| {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| {
             let items = ["Rust", "Go", "C++"]
                 .into_iter()
                 .map(|title| StarredItem(title.into()))
@@ -1386,7 +1387,7 @@ mod tests {
     #[gpui::test]
     fn test_select_initial_selection_seeds_cursor(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         cx.update(|window, cx| {
             let items = SearchableVec::new(vec!["Rust", "Go", "C++"]);
             let state = cx.new(|cx| SelectState::new(items, Some(IndexPath::new(1)), window, cx));
@@ -1403,7 +1404,7 @@ mod tests {
     #[gpui::test]
     fn test_select_initial_grouped_selection_seeds_cursor(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         cx.update(|window, cx| {
             let mut groups: SearchableVec<SelectGroup<&'static str>> = SearchableVec::new(vec![]);
             groups.push(SelectGroup::new("A").items(["Apple", "Avocado"]));
@@ -1420,7 +1421,7 @@ mod tests {
     #[gpui::test]
     fn test_select_set_selected_value_clears_search_query(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         cx.update(|window, cx| {
             let items = SearchableVec::new(vec!["Rust", "Go", "C++"]);
             let state = cx.new(|cx| SelectState::new(items, None, window, cx).searchable(true));
@@ -1442,7 +1443,7 @@ mod tests {
     #[gpui::test]
     fn test_select_set_selected_value_clears_grouped_search_query(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         cx.update(|window, cx| {
             let mut groups: SearchableVec<SelectGroup<&'static str>> = SearchableVec::new(vec![]);
             groups.push(SelectGroup::new("A").items(["Apple", "Avocado"]));
@@ -1467,7 +1468,7 @@ mod tests {
     #[gpui::test]
     fn test_select_accessibility_value_tracks_placeholder_and_selection(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.update(|window, cx| {
             let items = SearchableVec::new(vec!["Rust", "Go"]);
             let state = cx.new(|cx| SelectState::new(items, None, window, cx).searchable(true));
@@ -1509,7 +1510,7 @@ mod tests {
     #[gpui::test]
     fn replacing_items_reconciles_the_cursor_and_selection(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         cx.update(|window, cx| {
             let state = cx.new(|cx| {
                 SelectState::new(
@@ -1573,7 +1574,7 @@ mod tests {
     fn disabled_items_cannot_be_confirmed(cx: &mut TestAppContext) {
         use crate::list::ListDelegate as _;
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         for unavailable in [true, false] {
             let state = cx.update(|window, cx| {
                 let state = cx.new(|cx| {
@@ -1624,7 +1625,7 @@ mod tests {
         use crate::{actions::SelectDown, list::ListDelegate as _};
 
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|window, cx| {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| {
             let choice = |value, unavailable| RemoteChoice {
                 value,
                 title: value,
@@ -1692,7 +1693,7 @@ mod tests {
         fn drawing_a_select_again_leaves_the_page_around_it_retained(cx: &mut TestAppContext) {
             cx.update(crate::init);
             let renders = Rc::new(Cell::new(0));
-            let (_, cx) = cx.add_window_view({
+            let (_, cx) = &mut cx.add_window_view({
                 let renders = renders.clone();
                 move |window, cx| {
                     let items = SearchableVec::new(vec!["Rust", "Go", "C++"]);
@@ -1758,7 +1759,7 @@ mod tests {
     #[gpui::test]
     fn the_trigger_stays_on_the_committed_value_while_searching(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|window, cx| RecordedSelect {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| RecordedSelect {
             state: cx.new(|cx| {
                 SelectState::new(
                     SearchableVec::new(vec![
@@ -1863,7 +1864,7 @@ mod tests {
 
         let ranges = Rc::new(RefCell::new(Vec::new()));
         let view_ranges = ranges.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| Rows {
+        let (_, cx) = &mut cx.add_window_view(move |_, _| Rows {
             ranges: view_ranges,
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));

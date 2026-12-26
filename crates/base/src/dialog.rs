@@ -840,7 +840,7 @@ mod tests {
         let dialog = DialogHandle::new(false);
         let background_clicks = Rc::new(Cell::new(0));
         let inner_clicks = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let dialog = dialog.clone();
             let background_clicks = background_clicks.clone();
             let inner_clicks = inner_clicks.clone();
@@ -896,7 +896,7 @@ mod tests {
             }
         }
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| Named);
+        let (_, cx) = &mut cx.add_window_view(|_, _| Named);
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let dialog = cx.update(|window, _| {
             crate::test_support::snapshots(window)
@@ -934,7 +934,7 @@ mod tests {
 
         let captured = Arc::new(Mutex::new(None));
         let result = captured.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| Probe(captured));
+        let (_, cx) = &mut cx.add_window_view(move |_, _| Probe(captured));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let node = result.lock().unwrap().take().unwrap();
         assert_eq!(node.role(), Role::Button);
@@ -974,7 +974,7 @@ mod tests {
         cx.update(crate::init);
         let handle = DialogHandle::new(true);
         let attempts = Rc::new(Cell::new(0));
-        let (view, cx) = cx.add_window_view({
+        let (view, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             let attempts = attempts.clone();
             move |_, cx| Harness {
@@ -1028,7 +1028,7 @@ mod tests {
             let changes = changes.clone();
             Rc::new(move |open, reason, _, _| changes.borrow_mut().push((open, reason)))
         });
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| TriggerHarness { handle }
         });
@@ -1074,7 +1074,7 @@ mod tests {
 
         cx.update(crate::init);
         let bounds = Rc::new(Cell::new(Bounds::default()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let bounds = bounds.clone();
             move |_, cx| Harness {
                 focus: cx.focus_handle(),
@@ -1110,7 +1110,7 @@ mod tests {
 
         cx.update(crate::init);
         let handle = DialogHandle::new(true);
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| Harness(handle)
         });
@@ -1149,7 +1149,7 @@ mod tests {
 
         cx.update(crate::init);
         let bounds = Rc::new(Cell::new(Bounds::default()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let bounds = bounds.clone();
             move |_, _| Harness(bounds)
         });

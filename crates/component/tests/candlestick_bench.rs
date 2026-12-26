@@ -250,10 +250,10 @@ fn bench_chart(cx: &mut TestAppContext, len: usize, scenario: Scenario) {
             (dashboard.chart.clone(), dashboard.status.clone())
         })
         .unwrap();
-    cx.simulate_window_resize(
-        window.into(),
-        size(px(CHART_WIDTH), px(CHART_HEIGHT + STATUS_HEIGHT)),
-    );
+    cx.platform()
+        .window(window.into())
+        .expect("open window")
+        .simulate_resize(size(px(CHART_WIDTH), px(CHART_HEIGHT + STATUS_HEIGHT)));
     // The test window starts with the pointer at its origin, over the chart.
     window
         .update(cx, |_, window, cx| {

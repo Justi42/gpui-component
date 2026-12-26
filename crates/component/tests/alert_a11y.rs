@@ -25,7 +25,7 @@ impl Render for Harness {
 #[gpui::test]
 fn alert_title_and_plain_message_reach_assistive_technology(cx: &mut TestAppContext) {
     cx.update(init);
-    let (_, cx) = cx.add_window_view(|_, _| Harness);
+    let (_, cx) = &mut cx.add_window_view(|_, _| Harness);
     cx.simulate_resize(size(px(400.), px(200.)));
     cx.update(|window, cx| window.draw(cx).clear(cx));
     cx.simulate_accessibility_activation();

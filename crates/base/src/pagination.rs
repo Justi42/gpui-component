@@ -242,7 +242,7 @@ mod tests {
 
     #[gpui::test]
     fn validates_every_page_change_request(cx: &mut gpui::TestAppContext) {
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.update(|window, cx| {
             let requested = Rc::new(Cell::new(None));
             let state = PaginationState::new(3, 5).on_change({
@@ -265,7 +265,7 @@ mod tests {
 
     #[gpui::test]
     fn exposes_a_named_navigation_landmark(cx: &mut gpui::TestAppContext) {
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.update(|window, cx| {
             let mut node = accesskit::Node::new(Role::Navigation);
             Pagination::new("pagination", PaginationState::new(1, 5))

@@ -245,7 +245,7 @@ mod tests {
                 });
             };
             draw(cx);
-            cx.executor().advance_clock(Duration::from_secs(1));
+            cx.advance_clock(Duration::from_secs(1));
             draw(cx);
             cx.update(|window, _| {
                 let scale = window.scale_factor();

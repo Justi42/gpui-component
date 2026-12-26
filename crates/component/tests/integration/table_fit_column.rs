@@ -73,7 +73,7 @@ struct Table {
 
 impl Table {
     fn new(cx: &mut TestAppContext) -> Self {
-        cx.skip_drawing();
+        cx.update(gpui_component::init);
         let window =
             cx.add_window(|window, cx| TableState::new(FitDelegate { content: None }, window, cx));
         let entity: Entity<TableState<FitDelegate>> =

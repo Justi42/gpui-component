@@ -345,7 +345,7 @@ mod tests {
         };
         let cloned_item = group.items.into_iter().next().unwrap();
 
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         cx.update(|window, cx| {
             let child = cloned_item.content.as_ref().unwrap().clone();
             _ = child(window, cx);

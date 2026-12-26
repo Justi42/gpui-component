@@ -763,9 +763,9 @@ fn resizing_a_column_in_a_scrolled_table_follows_the_pointer(cx: &mut TestAppCon
     .unwrap();
 }
 
-/// A second press can begin a resize when the delegate cannot fit the column.
+/// The host may set the width on `DoubleClickedResizeHandle`, so a drag must not override it.
 #[gpui_kit::test]
-fn dragging_after_an_unavailable_column_fit_resizes(cx: &mut TestAppContext) {
+fn dragging_after_an_unavailable_column_fit_does_not_resize(cx: &mut TestAppContext) {
     use gpui_kit::InputEvent as _;
     cx.update(gpui_kit::init);
     let (handle, content) =
@@ -830,7 +830,7 @@ fn dragging_after_an_unavailable_column_fit_resizes(cx: &mut TestAppContext) {
             .to_platform_input(),
             cx,
         );
-        assert_eq!(table.read(cx).col_width(0), Some(px(340.)));
+        assert_eq!(table.read(cx).col_width(0), Some(px(300.)));
     })
     .unwrap();
 }

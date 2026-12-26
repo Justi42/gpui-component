@@ -1826,7 +1826,7 @@ mod tests {
         fn acknowledging_a_parse_leaves_its_readers_retained(cx: &mut TestAppContext) {
             cx.update(crate::init);
             let renders = Rc::new(Cell::new(0));
-            let (holder, cx) = cx.add_window_view(|_, cx| Holder {
+            let (holder, cx) = &mut cx.add_window_view(|_, cx| Holder {
                 reader: cx.new(|cx| Reader {
                     state: cx.new(|cx| TextViewState::markdown("Some **text**.", cx)),
                     renders: renders.clone(),
@@ -2120,7 +2120,7 @@ mod tests {
             }
 
             let state = fading_state("hello", cx);
-            let (_, cx) = cx.add_window_view(|_, _| FadeRoot(state.clone()));
+            let (_, cx) = &mut cx.add_window_view(|_, _| FadeRoot(state.clone()));
             let notifies = Rc::new(Cell::new(0));
             let _subscription = cx.update(|_, cx| {
                 let notifies = notifies.clone();
@@ -2132,25 +2132,25 @@ mod tests {
             cx.update(|window, cx| window.draw(cx).clear(cx));
             let before = notifies.get();
 
-            cx.executor().advance_clock(STREAM_FADE_TICK / 2);
+            cx.advance_clock(STREAM_FADE_TICK / 2);
             cx.run_until_parked();
             assert_eq!(notifies.get(), before);
 
             // Each tick repaints once, and that frame schedules the next tick.
             for tick in 1..=3 {
-                cx.executor().advance_clock(STREAM_FADE_TICK);
-                cx.run_until_parked();
+                cx.advance_clock(STREAM_FADE_TICK);
+                cx.run_until_parked_with_frame();
                 assert_eq!(notifies.get(), before + tick);
             }
 
             // Replacing the text drops the fade, so the ticks stop.
             state.update(cx, |state, cx| state.set_text("other", cx));
-            cx.run_until_parked();
-            cx.executor().advance_clock(STREAM_FADE_TICK);
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
+            cx.advance_clock(STREAM_FADE_TICK);
+            cx.run_until_parked_with_frame();
             let after = notifies.get();
-            cx.executor().advance_clock(STREAM_FADE_TICK * 10);
-            cx.run_until_parked();
+            cx.advance_clock(STREAM_FADE_TICK * 10);
+            cx.run_until_parked_with_frame();
             assert_eq!(notifies.get(), after);
             assert!(state.read_with(cx, |state, _| state.fade_tick.is_none()));
         }
@@ -3430,7 +3430,7 @@ mod tests {
             cx.update(crate::init);
             let markdown = "wrapping text with `inline code` and a [link](https://x.y) \
                             that wraps\n\n| a | b |\n|---|---|\n| c | d |\n\n```\nlet x = 1;\n```";
-            let (root, cx) = cx.add_window_view(|_, cx| Root {
+            let (root, cx) = &mut cx.add_window_view(|_, cx| Root {
                 state: cx.new(|cx| TextViewState::markdown(markdown, cx)),
             });
             cx.run_until_parked();
@@ -3663,7 +3663,7 @@ mod tests {
 
             cx.update(crate::init);
             let markdown = "hello **world** and `code` &amp; more";
-            let (root, cx) = cx.add_window_view(|_, cx| SelectionRoot {
+            let (root, cx) = &mut cx.add_window_view(|_, cx| SelectionRoot {
                 state: cx.new(|cx| TextViewState::markdown(markdown, cx)),
             });
             cx.run_until_parked();
@@ -3804,20 +3804,20 @@ mod tests {
             }
         }
 
-        fn window<'a>(
+        fn window(
             markdown: &str,
             container: Container,
-            cx: &'a mut TestAppContext,
-        ) -> (Entity<TextViewState>, &'a mut VisualTestContext) {
+            cx: &mut TestAppContext,
+        ) -> (Entity<TextViewState>, VisualTestContext) {
             cx.update(crate::init);
-            let (root, cx) = cx.add_window_view(|_, cx| Root {
+            let (root, cx) = &mut cx.add_window_view(|_, cx| Root {
                 state: cx.new(|cx| TextViewState::markdown(markdown, cx)),
                 container,
             });
             cx.run_until_parked();
             draw(cx);
             let state = root.read_with(cx, |root, _| root.state.clone());
-            (state, cx)
+            (state, cx.clone())
         }
 
         fn draw(cx: &mut VisualTestContext) {
@@ -3875,7 +3875,7 @@ mod tests {
 
         #[gpui::test]
         fn a_scrollable_view_scrolls_to_an_offscreen_block(cx: &mut TestAppContext) {
-            let (state, cx) = window(&paragraphs(200), Container::Scrollable, cx);
+            let (state, cx) = &mut window(&paragraphs(200), Container::Scrollable, cx);
             reveal(&state, "paragraph 150", cx);
             assert!(!is_pending(&state, cx));
             let top = scroll_top(&state, cx);
@@ -3888,7 +3888,7 @@ mod tests {
 
         #[gpui::test]
         fn an_append_adding_blocks_keeps_the_scroll_position(cx: &mut TestAppContext) {
-            let (state, cx) = window(&paragraphs(200), Container::Scrollable, cx);
+            let (state, cx) = &mut window(&paragraphs(200), Container::Scrollable, cx);
             reveal(&state, "paragraph 100", cx);
             let top = scroll_top(&state, cx);
             assert!(top.item_ix > 0, "{top:?}");
@@ -3906,7 +3906,7 @@ mod tests {
         #[gpui::test]
         fn an_append_to_footnotes_keeps_the_scroll_position(cx: &mut TestAppContext) {
             let text = format!("{}\n\nnoted[^a] and[^b]\n\n[^a]: First.", paragraphs(200));
-            let (state, cx) = window(&text, Container::Scrollable, cx);
+            let (state, cx) = &mut window(&text, Container::Scrollable, cx);
             reveal(&state, "paragraph 100", cx);
             let top = scroll_top(&state, cx);
             assert!(top.item_ix > 0, "{top:?}");
@@ -3934,7 +3934,7 @@ mod tests {
                 "Intro.\n\nNoted[^n].\n\n{}\n\n[^n]: The note.",
                 paragraphs(200)
             );
-            let (state, cx) = window(&text, Container::Scrollable, cx);
+            let (state, cx) = &mut window(&text, Container::Scrollable, cx);
             let follow = |url: &str, cx: &mut VisualTestContext| {
                 let followed = state.update(cx, |state, cx| state.reveal_link_target(url, cx));
                 for _ in 0..3 {
@@ -3961,7 +3961,7 @@ mod tests {
         #[gpui::test]
         fn clicking_a_footnote_reference_opens_no_url(cx: &mut TestAppContext) {
             let text = format!("[^n] noted.\n\n{}\n\n[^n]: The note.", paragraphs(200));
-            let (state, cx) = window(&text, Container::Scrollable, cx);
+            let (state, cx) = &mut window(&text, Container::Scrollable, cx);
 
             // The raised `1` at the start of the first line.
             cx.simulate_click(gpui::point(px(3.), px(6.)), gpui::Modifiers::default());
@@ -3969,14 +3969,14 @@ mod tests {
                 draw(cx);
             }
 
-            assert_eq!(cx.opened_url(), None);
+            assert_eq!(cx.platform().opened_url(), None);
             let top = scroll_top(&state, cx);
             assert!(top.item_ix > 190, "{top:?}");
         }
 
         #[gpui::test]
         fn a_scrollable_view_scrolls_to_a_line_inside_a_long_paragraph(cx: &mut TestAppContext) {
-            let (state, cx) = window(&words(400), Container::Scrollable, cx);
+            let (state, cx) = &mut window(&words(400), Container::Scrollable, cx);
             reveal(&state, "w390", cx);
             assert!(!is_pending(&state, cx));
             let top = scroll_top(&state, cx);
@@ -3986,7 +3986,7 @@ mod tests {
 
         #[gpui::test]
         fn revealing_a_visible_line_does_not_scroll(cx: &mut TestAppContext) {
-            let (state, cx) = window(&words(400), Container::Scrollable, cx);
+            let (state, cx) = &mut window(&words(400), Container::Scrollable, cx);
             reveal(&state, "w200", cx);
             let top = scroll_top(&state, cx);
             assert!(top.offset_in_item > px(0.), "{top:?}");
@@ -4005,7 +4005,7 @@ mod tests {
         #[gpui::test]
         fn an_enclosing_list_scrolls_to_a_line_of_a_fit_content_view(cx: &mut TestAppContext) {
             let outer = ListState::new(2, ListAlignment::Top, px(1000.));
-            let (state, cx) = window(&words(400), Container::List(outer.clone()), cx);
+            let (state, cx) = &mut window(&words(400), Container::List(outer.clone()), cx);
             reveal(&state, "w390", cx);
             assert!(!is_pending(&state, cx));
             let top = outer.logical_scroll_top();
@@ -4016,7 +4016,7 @@ mod tests {
         #[gpui::test]
         fn on_reveal_scrolls_a_container_that_ignores_scroll_requests(cx: &mut TestAppContext) {
             let handle = ScrollHandle::new();
-            let (state, cx) = window(&words(400), Container::Div(handle.clone()), cx);
+            let (state, cx) = &mut window(&words(400), Container::Div(handle.clone()), cx);
             reveal(&state, "w390", cx);
             assert!(!is_pending(&state, cx));
             assert!(handle.offset().y < px(-100.), "{:?}", handle.offset());
@@ -4024,7 +4024,7 @@ mod tests {
 
         #[gpui::test]
         fn a_reveal_that_cannot_be_shown_gives_up(cx: &mut TestAppContext) {
-            let (state, cx) = window(&words(4000), Container::Fixed, cx);
+            let (state, cx) = &mut window(&words(4000), Container::Fixed, cx);
             reveal(&state, "w3990", cx);
             assert!(is_pending(&state, cx));
             for _ in 0..10 {
@@ -4035,11 +4035,9 @@ mod tests {
 
         #[gpui::test]
         fn a_reveal_not_carried_out_in_time_is_dropped(cx: &mut TestAppContext) {
-            let (state, cx) = window(&paragraphs(200), Container::Scrollable, cx);
-            request(&state, "paragraph 150", cx, |_, cx| {
-                cx.background_executor()
-                    .advance_clock(std::time::Duration::from_secs(2))
-            });
+            let (state, cx) = &mut window(&paragraphs(200), Container::Scrollable, cx);
+            request(&state, "paragraph 150", cx, |_, _| {});
+            cx.advance_clock(std::time::Duration::from_secs(2));
             draw(cx);
             assert!(!is_pending(&state, cx));
             assert_eq!(scroll_top(&state, cx).item_ix, 0);
@@ -4047,7 +4045,7 @@ mod tests {
 
         #[gpui::test]
         fn an_empty_range_reveals_its_line(cx: &mut TestAppContext) {
-            let (state, cx) = window(&words(400), Container::Scrollable, cx);
+            let (state, cx) = &mut window(&words(400), Container::Scrollable, cx);
             reveal(&state, "w390", cx);
             let top = scroll_top(&state, cx);
             // A position on a visible line leaves the view where it is.
@@ -4069,7 +4067,7 @@ mod tests {
 
         #[gpui::test]
         fn a_position_after_the_last_character_reveals_its_line(cx: &mut TestAppContext) {
-            let (state, cx) = window(&words(400), Container::Scrollable, cx);
+            let (state, cx) = &mut window(&words(400), Container::Scrollable, cx);
             reveal(&state, "w399", cx);
             let top = scroll_top(&state, cx);
             assert!(top.offset_in_item > px(1000.), "{top:?}");
@@ -4121,7 +4119,7 @@ mod tests {
 
         #[gpui::test]
         fn the_end_of_the_text_and_its_separators_reveal_the_last_line(cx: &mut TestAppContext) {
-            let (state, cx) = window(&words(400), Container::Scrollable, cx);
+            let (state, cx) = &mut window(&words(400), Container::Scrollable, cx);
             reveal(&state, "w399", cx);
             let top = scroll_top(&state, cx);
             assert!(top.offset_in_item > px(1000.), "{top:?}");
@@ -4154,7 +4152,7 @@ mod tests {
                 .collect::<Vec<_>>()
                 .join(" ");
             let markdown = format!("{}\n\n{second}", words(400));
-            let (state, cx) = window(&markdown, Container::Scrollable, cx);
+            let (state, cx) = &mut window(&markdown, Container::Scrollable, cx);
             reveal(&state, "v399", cx);
             assert_eq!(scroll_top(&state, cx).item_ix, 1);
             // The end of the first paragraph, on the separator after it.
@@ -4186,7 +4184,7 @@ mod tests {
         #[gpui::test]
         fn revealing_a_visible_block_does_not_scroll(cx: &mut TestAppContext) {
             let markdown = format!("{}\n\n<div>html</div>\n\n{}", words(400), words(400));
-            let (state, cx) = window(&markdown, Container::Scrollable, cx);
+            let (state, cx) = &mut window(&markdown, Container::Scrollable, cx);
             reveal(&state, "html", cx);
             // Still in view a little further down.
             state.update(cx, |state, _| state.list_state.scroll_by(px(30.)));
@@ -4210,7 +4208,7 @@ mod tests {
                 })
                 .collect::<Vec<_>>()
                 .join(" ");
-            let (state, cx) = window(&markdown, Container::Scrollable, cx);
+            let (state, cx) = &mut window(&markdown, Container::Scrollable, cx);
             reveal(&state, "c390", cx);
             assert!(!is_pending(&state, cx));
             assert!(scroll_top(&state, cx).offset_in_item > px(1000.));
@@ -4222,7 +4220,7 @@ mod tests {
                 .map(|ix| format!("line {ix}"))
                 .collect::<Vec<_>>()
                 .join("\n");
-            let (state, cx) = window(&format!("```\n{code}\n```"), Container::Scrollable, cx);
+            let (state, cx) = &mut window(&format!("```\n{code}\n```"), Container::Scrollable, cx);
             reveal(&state, "\nline 190", cx);
             assert!(!is_pending(&state, cx));
             let top = scroll_top(&state, cx);
@@ -4238,7 +4236,7 @@ mod tests {
                 .map(|ix| format!("line {ix} `code`"))
                 .collect::<Vec<_>>()
                 .join("\\\n");
-            let (state, cx) = window(&lines, Container::Scrollable, cx);
+            let (state, cx) = &mut window(&lines, Container::Scrollable, cx);
             reveal(&state, "\nline 190", cx);
             assert!(!is_pending(&state, cx));
             let top = scroll_top(&state, cx);
@@ -4247,7 +4245,7 @@ mod tests {
 
         #[gpui::test]
         fn a_reveal_is_dropped_when_its_text_before_it_changes(cx: &mut TestAppContext) {
-            let (state, cx) = window(&paragraphs(200), Container::Scrollable, cx);
+            let (state, cx) = &mut window(&paragraphs(200), Container::Scrollable, cx);
             let target = "first words then the target";
             let markdown = format!("{target}\n\n{}", paragraphs(200));
             state.update(cx, |state, cx| state.set_text(&markdown, cx));
@@ -4268,7 +4266,7 @@ mod tests {
         #[gpui::test]
         fn a_clamped_view_does_not_reveal(cx: &mut TestAppContext) {
             let outer = ListState::new(2, ListAlignment::Top, px(1000.));
-            let (state, cx) = window(&words(400), Container::Clamped(outer.clone()), cx);
+            let (state, cx) = &mut window(&words(400), Container::Clamped(outer.clone()), cx);
             reveal(&state, "w390", cx);
             assert!(!is_pending(&state, cx));
             assert_eq!(outer.logical_scroll_top().item_ix, 0);
@@ -4277,7 +4275,7 @@ mod tests {
         #[gpui::test]
         fn text_outside_every_block_reveals_its_block(cx: &mut TestAppContext) {
             let markdown = format!("{}\n\n<div>html text</div>", paragraphs(100));
-            let (state, cx) = window(&markdown, Container::Scrollable, cx);
+            let (state, cx) = &mut window(&markdown, Container::Scrollable, cx);
             reveal(&state, "html text", cx);
             assert!(!is_pending(&state, cx));
             assert!(
@@ -4289,7 +4287,7 @@ mod tests {
 
         #[gpui::test]
         fn a_reveal_follows_its_text_past_an_edit_before_it(cx: &mut TestAppContext) {
-            let (state, cx) = window(&paragraphs(200), Container::Scrollable, cx);
+            let (state, cx) = &mut window(&paragraphs(200), Container::Scrollable, cx);
             // An inserted paragraph moves the target down one block.
             request(&state, "paragraph 150", cx, |state, cx| {
                 state.set_text(&format!("inserted\n\n{}", paragraphs(200)), cx);

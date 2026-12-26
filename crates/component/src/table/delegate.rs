@@ -157,6 +157,30 @@ pub trait TableDelegate: Sized + 'static {
         menu
     }
 
+    /// Like [`context_menu`](Self::context_menu), with the selected rows in display order, which a
+    /// delegate can't read back from its [`TableState`] while that is building the menu.
+    fn selection_context_menu(
+        &mut self,
+        row_ix: usize,
+        selected_rows: &[usize],
+        menu: PopupMenu,
+        window: &mut Window,
+        cx: &mut Context<TableState<Self>>,
+    ) -> PopupMenu {
+        self.context_menu(row_ix, menu, window, cx)
+    }
+
+    /// Render the context menu for the column header at the given column index.
+    fn header_context_menu(
+        &mut self,
+        col_ix: usize,
+        menu: PopupMenu,
+        window: &mut Window,
+        cx: &mut Context<TableState<Self>>,
+    ) -> PopupMenu {
+        menu
+    }
+
     /// Render cell at the given row and column.
     fn render_td(
         &mut self,

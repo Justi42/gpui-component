@@ -909,7 +909,7 @@ mod tests {
 
     #[gpui::test]
     fn test_fps_monitor_builder(cx: &mut TestAppContext) {
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         cx.update(|window, cx| {
             let budget = Duration::from_micros(6_944);
             let monitor = cx.new(|cx| {
@@ -933,7 +933,7 @@ mod tests {
 
     #[gpui::test]
     fn the_budget_follows_the_display_unless_the_caller_chose_one(cx: &mut TestAppContext) {
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         cx.update(|window, cx| {
             let pro_motion = Duration::from_micros(8_333);
 
@@ -959,7 +959,7 @@ mod tests {
 
     #[gpui::test]
     fn repeating_the_budget_leaves_the_axis_where_it_grew(cx: &mut TestAppContext) {
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         cx.update(|window, cx| {
             let budget = Duration::from_micros(8_333);
             let monitor = cx.new(|cx| FpsMonitor::new(window, cx).frame_budget(budget));
@@ -1001,7 +1001,7 @@ mod tests {
 
     #[gpui::test]
     fn a_hidden_hud_lets_go_of_the_trace_and_takes_it_back_when_shown(cx: &mut TestAppContext) {
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         cx.update(|window, cx| {
             let monitor = cx.new(|cx| FpsMonitor::new(window, cx));
             monitor.update(cx, |monitor, _| {

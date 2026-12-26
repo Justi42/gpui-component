@@ -295,23 +295,23 @@ mod tests {
         }
     }
 
-    fn open(cx: &mut TestAppContext) -> (&mut gpui::VisualTestContext, Rc<Cell<usize>>) {
+    fn open(cx: &mut TestAppContext) -> (gpui::VisualTestContext, Rc<Cell<usize>>) {
         cx.update(crate::init);
         let closed = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let closed = closed.clone();
             move |_, _| Harness { closed }
         });
         cx.simulate_resize(size(px(400.), px(200.)));
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, closed)
+        (cx.clone(), closed)
     }
 
     /// The close control is an icon-only dismiss: it must be a named button a
     /// keyboard user can reach and activate, not a bare clickable glyph.
     #[gpui::test]
     fn the_close_control_is_a_named_keyboard_button(cx: &mut TestAppContext) {
-        let (cx, closed) = open(cx);
+        let (cx, closed) = &mut open(cx);
 
         cx.simulate_accessibility_activation();
         cx.update(|window, cx| window.draw(cx).clear(cx));

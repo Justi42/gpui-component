@@ -262,7 +262,7 @@ mod tests {
     #[gpui::test]
     fn rows_highlight_the_query_only_when_enabled(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         let rendered = Rc::new(RefCell::new(Vec::new()));
 
         cx.update(|window, cx| {

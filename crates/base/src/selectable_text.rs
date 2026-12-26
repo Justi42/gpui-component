@@ -382,7 +382,7 @@ mod tests {
 
     #[gpui::test]
     fn local_handle_participates_in_window_selection(cx: &mut TestAppContext) {
-        let (_, cx) = cx.add_window_view(|_, _| SelectableTextTestView);
+        let (_, cx) = &mut cx.add_window_view(|_, _| SelectableTextTestView);
         cx.update(|window, cx| {
             let _ = window.draw(cx);
         });
@@ -426,7 +426,7 @@ mod tests {
 
     #[gpui::test]
     fn explicit_document_order_still_overrides_paint_order(cx: &mut TestAppContext) {
-        let (_, cx) = cx.add_window_view(|_, _| FixedOrderTextView);
+        let (_, cx) = &mut cx.add_window_view(|_, _| FixedOrderTextView);
         cx.update(|window, cx| {
             let _ = window.draw(cx);
         });
@@ -465,7 +465,7 @@ mod tests {
 
     #[gpui::test]
     fn highlighted_text_selects_and_copies_as_plain_text(cx: &mut TestAppContext) {
-        let (_, cx) = cx.add_window_view(|_, _| HighlightedTestView);
+        let (_, cx) = &mut cx.add_window_view(|_, _| HighlightedTestView);
         cx.update(|window, cx| {
             let _ = window.draw(cx);
         });
@@ -522,7 +522,7 @@ mod tests {
         let first = Rc::new(Cell::new(None));
         let last = Rc::new(Cell::new(None));
         let invalid = Rc::new(Cell::new(None));
-        let (_, cx) = cx.add_window_view(|_, _| RevealTestView {
+        let (_, cx) = &mut cx.add_window_view(|_, _| RevealTestView {
             first: first.clone(),
             last: last.clone(),
             invalid: invalid.clone(),
@@ -543,7 +543,7 @@ mod tests {
         let first = Rc::new(Cell::new(None));
         let last = Rc::new(Cell::new(None));
         let invalid = Rc::new(Cell::new(None));
-        let (view, cx) = cx.add_window_view(|_, _| RevealTestView {
+        let (view, cx) = &mut cx.add_window_view(|_, _| RevealTestView {
             first: first.clone(),
             last: last.clone(),
             invalid: invalid.clone(),
@@ -588,7 +588,7 @@ mod tests {
     #[gpui::test]
     fn a_drag_redraws_the_text_before_the_button_is_released(cx: &mut TestAppContext) {
         let renders = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let renders = renders.clone();
             move |_, cx| CachedTextParent {
                 text: gpui::AppContext::new(cx, |_| CachedText { renders }),
@@ -661,7 +661,7 @@ mod tests {
             handle.set_local_selection(true, cx);
             handle
         });
-        let (_, cx) = cx.add_window_view(|_, _| CopyCallbackTestView { handle });
+        let (_, cx) = &mut cx.add_window_view(|_, _| CopyCallbackTestView { handle });
         cx.update(|window, cx| {
             let _ = window.draw(cx);
         });
@@ -774,7 +774,7 @@ mod tests {
     fn a_press_on_an_element_marked_keep_text_selection_keeps_it(cx: &mut TestAppContext) {
         for cached in [false, true] {
             let renders = Rc::new(Cell::new(0));
-            let (view, cx) = cx.add_window_view(|_, cx| ControlTestView {
+            let (view, cx) = &mut cx.add_window_view(|_, cx| ControlTestView {
                 control: cx.new(|_| ControlView {
                     renders: renders.clone(),
                 }),

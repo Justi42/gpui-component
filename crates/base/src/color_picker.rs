@@ -835,7 +835,7 @@ mod tests {
     #[gpui::test]
     fn disabled_controls_mark_their_nodes_disabled(cx: &mut TestAppContext) {
         let nodes = Rc::default();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let nodes = Rc::clone(&nodes);
             move |_, _| DisabledProbe { nodes }
         });
@@ -877,7 +877,7 @@ mod tests {
 
     #[gpui::test]
     fn a_swatch_tracks_the_focus_handle_it_is_given(cx: &mut TestAppContext) {
-        let (row, cx) = cx.add_window_view(|_, cx| SwatchRow {
+        let (row, cx) = &mut cx.add_window_view(|_, cx| SwatchRow {
             red: cx.focus_handle(),
             blue: cx.focus_handle(),
         });
@@ -914,15 +914,15 @@ mod tests {
         assert_eq!(hex_string(hsla(0., 1., 0.5, 0.5)), "#FF000080");
     }
 
-    fn state(cx: &mut TestAppContext) -> (Entity<ColorPickerState>, &mut gpui::VisualTestContext) {
-        let (state, cx) = cx.add_window_view(ColorPickerState::new);
+    fn state(cx: &mut TestAppContext) -> (Entity<ColorPickerState>, gpui::VisualTestContext) {
+        let (state, mut cx) = cx.add_window_view(ColorPickerState::new);
         cx.update(|window, cx| window.draw(cx).clear(cx));
         (state, cx)
     }
 
     #[gpui::test]
     fn default_value_reaches_the_hex_field_and_sliders(cx: &mut TestAppContext) {
-        let (state, cx) = cx.add_window_view(|window, cx| {
+        let (state, cx) = &mut cx.add_window_view(|window, cx| {
             ColorPickerState::new(window, cx).default_value(hsla(0., 1., 0.5, 1.))
         });
         cx.update(|window, cx| {
@@ -937,7 +937,7 @@ mod tests {
 
     #[gpui::test]
     fn preview_does_not_change_the_committed_value(cx: &mut TestAppContext) {
-        let (state, cx) = state(cx);
+        let (state, cx) = &mut state(cx);
         let committed = hsla(0.1, 0.2, 0.3, 1.);
         let previewed = hsla(0.6, 0.7, 0.8, 1.);
 
@@ -963,7 +963,7 @@ mod tests {
 
     #[gpui::test]
     fn first_hex_edit_after_set_value_previews(cx: &mut TestAppContext) {
-        let (state, cx) = state(cx);
+        let (state, cx) = &mut state(cx);
         cx.update(|window, cx| {
             state.update(cx, |state, cx| {
                 state.set_value(hsla(0., 1., 0.5, 1.), window, cx)
@@ -983,7 +983,7 @@ mod tests {
 
     #[gpui::test]
     fn invalid_hex_leaves_preview_and_value_alone(cx: &mut TestAppContext) {
-        let (state, cx) = state(cx);
+        let (state, cx) = &mut state(cx);
         let color = hsla(0.1, 0.2, 0.3, 1.);
 
         cx.update(|window, cx| {
@@ -1002,7 +1002,7 @@ mod tests {
 
     #[gpui::test]
     fn palette_selection_closes_but_a_slider_update_stays_open(cx: &mut TestAppContext) {
-        let (state, cx) = state(cx);
+        let (state, cx) = &mut state(cx);
         let changes = Rc::new(RefCell::new(Vec::new()));
         let _subscription = cx.update(|_, cx| {
             let changes = changes.clone();
@@ -1031,7 +1031,7 @@ mod tests {
 
     #[gpui::test]
     fn committing_hex_updates_the_value_and_closes(cx: &mut TestAppContext) {
-        let (state, cx) = state(cx);
+        let (state, cx) = &mut state(cx);
 
         let committed = cx.update(|window, cx| {
             state.update(cx, |state, cx| {
@@ -1049,7 +1049,7 @@ mod tests {
 
     #[gpui::test]
     fn open_and_active_panel_are_controlled(cx: &mut TestAppContext) {
-        let (state, cx) = state(cx);
+        let (state, cx) = &mut state(cx);
 
         cx.update(|_, cx| {
             state.update(cx, |state, cx| {
@@ -1092,7 +1092,7 @@ mod tests {
     fn confirm_toggles_and_cancel_dismisses(cx: &mut TestAppContext) {
         cx.update(crate::init);
         let changes = Rc::new(RefCell::new(Vec::new()));
-        let (state, cx) = cx.add_window_view({
+        let (state, cx) = &mut cx.add_window_view({
             let changes = changes.clone();
             move |_, cx| PickerHarness {
                 open: false,

@@ -501,12 +501,12 @@ mod tests {
 
         /// An editor for `text` with the C grammar and folding on, in a test
         /// window that renders it.
-        fn editor<'a>(
-            cx: &'a mut TestAppContext,
+        fn editor(
+            cx: &mut TestAppContext,
             text: String,
-        ) -> (Entity<EditorState>, &'a mut VisualTestContext) {
+        ) -> (Entity<EditorState>, VisualTestContext) {
             cx.update(crate::init);
-            let (harness, cx) = cx.add_window_view(move |window, cx| {
+            let (harness, cx) = &mut cx.add_window_view(move |window, cx| {
                 let state = cx.new(|cx| {
                     EditorState::new(window, cx)
                         .language("c")
@@ -516,7 +516,7 @@ mod tests {
                 Harness { state }
             });
             let state = cx.update(|_, cx| harness.read(cx).state.clone());
-            (state, cx)
+            (state, cx.clone())
         }
 
         /// `count` three-line C functions, each one foldable node.  1,100 of
@@ -534,7 +534,7 @@ mod tests {
         fn initial_folds_apply_to_small_and_background_parsed_files(cx: &mut TestAppContext) {
             // The larger file exceeds the synchronous parse size cap.
             for count in [3, 10_000] {
-                let (editor, cx) = editor(cx, String::new());
+                let (editor, cx) = &mut editor(cx, String::new());
                 cx.update(|window, cx| {
                     editor.update(cx, |state, cx| {
                         state.set_value(functions(count), window, cx);
@@ -556,7 +556,7 @@ mod tests {
         /// first frame is highlighted and shows no flash of plain text.
         #[gpui::test]
         fn a_file_within_the_first_parse_budget_parses_in_the_first_frame(cx: &mut TestAppContext) {
-            let (editor, cx) = editor(cx, functions(1100));
+            let (editor, cx) = &mut editor(cx, functions(1100));
             cx.update(|window, cx| window.draw(cx).clear(cx));
             let folds = cx.update(|_, cx| editor.read(cx).fold_candidates().to_vec());
             assert!(
@@ -572,7 +572,7 @@ mod tests {
         /// land and the test fails.
         #[gpui::test]
         fn a_first_background_parse_does_not_wait_for_the_edit_debounce(cx: &mut TestAppContext) {
-            let (editor, cx) = editor(cx, functions(6300));
+            let (editor, cx) = &mut editor(cx, functions(6300));
             cx.update(|window, cx| window.draw(cx).clear(cx));
             cx.cx.run_until_parked();
 
@@ -607,7 +607,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (harness, cx) = cx.add_window_view(|window, cx| {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| {
             let state = cx.new(|cx| EditorState::new(window, cx));
             Harness { state }
         });
@@ -655,7 +655,7 @@ mod tests {
         }
 
         // Advance past the debounce timer and let the background parse settle.
-        cx.background_executor.advance_clock(PARSE_DEBOUNCE);
+        cx.advance_clock(PARSE_DEBOUNCE);
         cx.cx.run_until_parked();
 
         let final_rope = Rope::from_str(&source);

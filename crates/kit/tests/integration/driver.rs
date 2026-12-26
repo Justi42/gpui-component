@@ -294,7 +294,7 @@ fn hovering_shows_a_tooltip(cx: &mut TestAppContext) {
     });
     let (window, _) = open(cx);
     ok(&mut session(window), "move id:hint", cx);
-    cx.executor().advance_clock(Duration::from_millis(600));
+    cx.advance_clock(Duration::from_millis(600));
     cx.run_until_parked();
     let shown = cx
         .update_window(window, |_, window, cx| {
@@ -325,7 +325,7 @@ fn clicks_count_within_the_interval(cx: &mut TestAppContext) {
     assert_eq!(reply["clicks"], 2);
     // A separate command within 500ms continues the sequence.
     assert_eq!(ok(&mut session, "click id:target", cx)["clicks"], 3);
-    cx.executor().advance_clock(Duration::from_millis(600));
+    cx.advance_clock(Duration::from_millis(600));
     assert_eq!(ok(&mut session, "click id:target", cx)["clicks"], 1);
     cx.read_entity(&form, |form, _| assert_eq!(form.clicks, vec![1, 2, 3, 1]));
 }

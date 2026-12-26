@@ -75,7 +75,7 @@ mod tests {
     #[gpui::test]
     fn a_cached_view_keeps_its_accessibility_nodes(cx: &mut TestAppContext) {
         let renders = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view(|_, cx| Panel {
+        let (_, cx) = &mut cx.add_window_view(|_, cx| Panel {
             cached: AnyView::from(cx.new(|_| Action {
                 label: "Cached action",
                 renders: renders.clone(),

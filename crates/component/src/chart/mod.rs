@@ -881,7 +881,7 @@ mod tests {
         let mut content = TooltipContent::<f64>::default();
         content.set_value(|_, ix, value| format!("{ix}: {value:+}").into());
         content.set_value_color(|_, _, value| if value >= 0. { green() } else { red() });
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         let tooltip = cx
             .update(|window, cx| {
                 content.apply(
@@ -910,7 +910,7 @@ mod tests {
     #[gpui::test]
     fn tooltip_fill_leaves_the_title_off_without_one(cx: &mut TestAppContext) {
         let content = TooltipContent::<f64>::default();
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         let tooltip = cx
             .update(|window, cx| {
                 content.apply(
@@ -936,7 +936,7 @@ mod tests {
         content.set_title(|_| "Caller".into());
         content.set_content(|_, _, _| div());
         let built = Cell::new(false);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         let tooltip = cx.update(|window, cx| {
             content.apply(
                 Tooltip::new(point(px(0.), px(0.)), size(px(100.), px(100.))),
@@ -1000,7 +1000,7 @@ mod tests {
                 ),
             );
         });
-        let (_, cx) = cx.add_window_view(|_, _| View);
+        let (_, cx) = &mut cx.add_window_view(|_, _| View);
         let bull: Background = green().into();
         let bear: Background = red().into();
         let tip: Background = blue().into();
@@ -1008,7 +1008,7 @@ mod tests {
 
         // Prime the appear transition, then sample halfway through it.
         cx.update(crate::test_redraw);
-        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.advance_clock(Duration::from_millis(200));
         cx.update(|window, cx| {
             window.simulate_next_frame(cx);
             crate::test_redraw(window, cx);
@@ -1025,7 +1025,7 @@ mod tests {
 
         // Finish appearing and hover a candle: grid precedes candles, each wick
         // precedes its body, and the tooltip overlay follows all candles.
-        cx.executor().advance_clock(Duration::from_millis(300));
+        cx.advance_clock(Duration::from_millis(300));
         cx.simulate_mouse_move(point(px(200.), px(100.)), None, Default::default());
         cx.update(|window, cx| {
             window.simulate_next_frame(cx);

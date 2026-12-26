@@ -119,6 +119,7 @@ pub struct ContextMenu<E: ParentElement + Styled + Sized> {
     id: ElementId,
     element: Option<E>,
     menu: Option<Rc<MenuBuilder>>,
+    on_dismiss: Option<Rc<DismissHandler>>,
     // This is not in use, just for style refinement forwarding.
     _ignore_style: StyleRefinement,
     anchor: Anchor,
@@ -133,6 +134,7 @@ impl<E: ParentElement + Styled> ContextMenu<E> {
             id: id.into(),
             element: Some(element),
             menu: None,
+            on_dismiss: None,
             anchor: Anchor::TopLeft,
             occlude: false,
             _ignore_style: StyleRefinement::default(),
@@ -151,6 +153,13 @@ impl<E: ParentElement + Styled> ContextMenu<E> {
     #[must_use]
     pub fn occlude(mut self, occlude: bool) -> Self {
         self.occlude = occlude;
+        self
+    }
+
+    /// Called whenever the open menu closes: click-away, escape, or picking an item.
+    #[must_use]
+    pub fn on_dismiss(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_dismiss = Some(Rc::new(f));
         self
     }
 
@@ -476,6 +485,7 @@ impl<E: ParentElement + Styled + IntoElement + 'static> Element for ContextMenu<
         let trigger = Rc::new(Trigger {
             shared_state: request_layout.shared_state.clone(),
             builder: self.menu.clone(),
+            on_dismiss: self.on_dismiss.clone(),
             hitbox: hitbox.clone(),
             parent: PAINTING_TRIGGER.with(|current| current.borrow().clone()),
         });
@@ -527,11 +537,13 @@ impl<E: ParentElement + Styled + IntoElement + 'static> Element for ContextMenu<
 }
 
 type MenuBuilder = dyn Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu;
+type DismissHandler = dyn Fn(&mut Window, &mut App);
 
 /// A context menu trigger as painted in the current frame.
 pub(crate) struct Trigger {
     shared_state: Rc<RefCell<ContextMenuSharedState>>,
     builder: Option<Rc<MenuBuilder>>,
+    on_dismiss: Option<Rc<DismissHandler>>,
     hitbox: Hitbox,
     /// The trigger this one was painted inside, if any.
     parent: Option<Rc<Trigger>>,
@@ -616,13 +628,21 @@ fn open_menu(trigger: &Rc<Trigger>, position: Point<Pixels>, window: &mut Window
                     .or(previous_selection_input);
             // An empty menu is never drawn, so nothing would dismiss it and
             // hand focus back: skip it and leave focus where it is.
-            let Some((shared_state, menu)) = candidates.into_iter().find_map(|trigger| {
-                let builder = trigger.builder.clone()?;
-                let menu = PopupMenu::build(window, cx, move |menu, window, cx| {
-                    builder(menu, window, cx)
-                });
-                (!menu.read(cx).is_empty()).then(|| (trigger.shared_state.clone(), menu))
-            }) else {
+            let Some((shared_state, on_dismiss, menu)) =
+                candidates.into_iter().find_map(|trigger| {
+                    let builder = trigger.builder.clone()?;
+                    let menu = PopupMenu::build(window, cx, move |menu, window, cx| {
+                        builder(menu, window, cx)
+                    });
+                    (!menu.read(cx).is_empty()).then(|| {
+                        (
+                            trigger.shared_state.clone(),
+                            trigger.on_dismiss.clone(),
+                            menu,
+                        )
+                    })
+                })
+            else {
                 return;
             };
             {
@@ -668,12 +688,15 @@ fn open_menu(trigger: &Rc<Trigger>, position: Point<Pixels>, window: &mut Window
             // closes leaks its PopupMenu entity.
             let _subscription = window.subscribe(&menu, cx, {
                 let shared_state = Rc::downgrade(&shared_state);
-                move |_, _: &DismissEvent, window, _cx| {
+                move |_, _: &DismissEvent, window, cx| {
                     if let Some(shared_state) = shared_state.upgrade() {
                         let mut state = shared_state.borrow_mut();
                         state.open = false;
                         state.selection_input = None;
                         window.refresh();
+                    }
+                    if let Some(on_dismiss) = &on_dismiss {
+                        on_dismiss(window, cx);
                     }
                 }
             });
@@ -745,7 +768,7 @@ mod tests {
         });
 
         let received = Rc::new(Cell::new(false));
-        let (root, cx) = cx.add_window_view({
+        let (root, cx) = &mut cx.add_window_view({
             let received = received.clone();
             move |window, cx| {
                 let content_focus = cx.focus_handle();
@@ -821,7 +844,7 @@ mod tests {
     fn shift_f10_opens_the_menu_of_the_focused_element(cx: &mut TestAppContext) {
         cx.update(|cx| crate::init(cx));
         let received = Rc::new(Cell::new(false));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let received = received.clone();
             move |window, cx| {
                 let field = cx.focus_handle();
@@ -905,7 +928,7 @@ mod tests {
     fn item_click_fires_once_from_rows_without_an_id(cx: &mut TestAppContext) {
         cx.update(|cx| crate::init(cx));
         let clicked = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let clicked = clicked.clone();
             move |_, _| RowsRoot { clicked }
         });
@@ -947,7 +970,7 @@ mod tests {
         let before = cx.update(|cx| cx.leak_detector_snapshot());
 
         {
-            let (_, cx) = cx.add_window_view(|_, _| RowsRoot {
+            let (_, cx) = &mut cx.add_window_view(|_, _| RowsRoot {
                 clicked: Rc::new(Cell::new(0)),
             });
             cx.update(|window, cx| {
@@ -1009,7 +1032,7 @@ mod tests {
     fn menu_takes_focus_before_its_first_frame(cx: &mut TestAppContext) {
         cx.update(|cx| crate::init(cx));
         let content_focused_at_render = Rc::new(Cell::new(false));
-        let (root, cx) = cx.add_window_view({
+        let (root, cx) = &mut cx.add_window_view({
             let content_focused_at_render = content_focused_at_render.clone();
             move |window, cx| {
                 let content_focus = cx.focus_handle();
@@ -1031,6 +1054,7 @@ mod tests {
             MouseButton::Right,
             Default::default(),
         );
+        cx.run_frame();
 
         assert!(
             !content_focused_at_render.get(),
@@ -1069,7 +1093,7 @@ mod tests {
     #[gpui::test]
     fn an_empty_menu_leaves_focus_where_it_was(cx: &mut TestAppContext) {
         cx.update(|cx| crate::init(cx));
-        let (root, cx) = cx.add_window_view(|window, cx| {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| {
             let content_focus = cx.focus_handle();
             content_focus.focus(window, cx);
             EmptyMenuRoot { content_focus }
@@ -1096,7 +1120,7 @@ mod tests {
             cx.bind_keys([KeyBinding::new("ctrl-c", CopyText, Some(CONTEXT))]);
         });
         let frames = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let frames = frames.clone();
             move |_, _| UnfocusedRoot { frames }
         });
@@ -1113,6 +1137,7 @@ mod tests {
             MouseButton::Right,
             Default::default(),
         );
+        cx.run_frame();
 
         assert_eq!(
             frames.get(),
@@ -1161,7 +1186,7 @@ mod tests {
             super::super::popup_menu::init(cx);
         });
         let clicked = Rc::new(Cell::new(false));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let clicked = clicked.clone();
             move |_, _| ClickBelowRoot { occlude, clicked }
         });
@@ -1201,7 +1226,7 @@ mod tests {
         assert!(click_below_open_menu(false, cx));
     }
 
-    use gpui::AppContext as _;
+    use gpui::{AppContext as _, TestForegroundExecutorExt as _};
     const TOOLTIP_MARK: u32 = 0x7a135e;
 
     /// A trigger with a managed tooltip (as a Kit `Button` has) that also opens a context menu.
@@ -1236,8 +1261,7 @@ mod tests {
     }
 
     fn wait(cx: &mut VisualTestContext) {
-        cx.executor()
-            .advance_clock(std::time::Duration::from_secs(1));
+        cx.advance_clock(std::time::Duration::from_secs(1));
         cx.run_until_parked();
     }
 
@@ -1302,7 +1326,7 @@ mod tests {
         cx.update(crate::init);
         for direction in [LayoutDirection::Ltr, LayoutDirection::Rtl] {
             cx.update(|cx| direction.set_global(cx));
-            let (_, cx) = cx.add_window_view(|window, cx| {
+            let (_, cx) = &mut cx.add_window_view(|window, cx| {
                 let field = cx.focus_handle();
                 field.focus(window, cx);
                 StartCornerRoot { field }

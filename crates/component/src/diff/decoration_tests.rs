@@ -142,7 +142,7 @@ fn gutter_markers_activate_without_selecting_lines(cx: &mut TestAppContext) {
         )
     });
     let clicked = Rc::new(RefCell::new(Vec::new()));
-    let (_, cx) = cx.add_window_view({
+    let (_, cx) = &mut cx.add_window_view({
         let state = state.clone();
         let clicked = clicked.clone();
         move |_, _| Host { state, clicked }

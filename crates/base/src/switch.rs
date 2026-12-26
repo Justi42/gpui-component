@@ -557,7 +557,7 @@ mod tests {
         checked: bool,
         disabled: bool,
     ) -> (
-        &mut VisualTestContext,
+        VisualTestContext,
         Rc<Cell<usize>>,
         Rc<Cell<usize>>,
         Rc<Cell<bool>>,
@@ -567,7 +567,7 @@ mod tests {
         let keyboard_events = Rc::new(Cell::new(0));
         let last_value = Rc::new(Cell::new(checked));
         let parent_clicks = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let toggles = toggles.clone();
             let keyboard_events = keyboard_events.clone();
             let last_value = last_value.clone();
@@ -582,7 +582,13 @@ mod tests {
             }
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, toggles, keyboard_events, last_value, parent_clicks)
+        (
+            cx.clone(),
+            toggles,
+            keyboard_events,
+            last_value,
+            parent_clicks,
+        )
     }
 
     fn activate_key(cx: &mut VisualTestContext, key: &str) {
@@ -598,7 +604,7 @@ mod tests {
 
     #[gpui::test]
     fn pointer_reports_the_next_value_once(cx: &mut TestAppContext) {
-        let (cx, toggles, keyboard_events, last_value, _) = harness(cx, false, false);
+        let (cx, toggles, keyboard_events, last_value, _) = &mut harness(cx, false, false);
 
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
 
@@ -609,7 +615,7 @@ mod tests {
 
     #[gpui::test]
     fn enter_and_space_report_one_native_keyboard_activation_each(cx: &mut TestAppContext) {
-        let (cx, toggles, keyboard_events, last_value, _) = harness(cx, false, false);
+        let (cx, toggles, keyboard_events, last_value, _) = &mut harness(cx, false, false);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         toggles.set(0);
         cx.update(|window, cx| {
@@ -627,7 +633,7 @@ mod tests {
 
     #[gpui::test]
     fn disabled_switch_is_inert_and_blocks_parent_activation(cx: &mut TestAppContext) {
-        let (cx, toggles, _, _, parent_clicks) = harness(cx, false, true);
+        let (cx, toggles, _, _, parent_clicks) = &mut harness(cx, false, true);
 
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         activate_key(cx, "enter");
@@ -730,7 +736,7 @@ mod tests {
 
         let captured: Captured = Arc::new(Mutex::new(None));
         let result = captured.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| A11yProbe { captured });
+        let (_, cx) = &mut cx.add_window_view(move |_, _| A11yProbe { captured });
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let (enabled, disabled) = result.lock().unwrap().take().unwrap();
 

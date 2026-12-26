@@ -1748,7 +1748,7 @@ mod tests {
             cx.update(crate::init);
             let card_clicks = Rc::new(Cell::new(0));
             let action_clicks = Rc::new(Cell::new(0));
-            let (_, cx) = cx.add_window_view({
+            let (_, cx) = &mut cx.add_window_view({
                 let card_clicks = card_clicks.clone();
                 let action_clicks = action_clicks.clone();
                 move |_, _| AttachmentClickHarness {
@@ -1798,23 +1798,20 @@ mod tests {
             }
         }
 
-        fn harness(
-            cx: &mut TestAppContext,
-            retry: bool,
-        ) -> (&mut VisualTestContext, Rc<Cell<usize>>) {
+        fn harness(cx: &mut TestAppContext, retry: bool) -> (VisualTestContext, Rc<Cell<usize>>) {
             cx.update(crate::init);
             let retries = Rc::new(Cell::new(0));
-            let (_, cx) = cx.add_window_view({
+            let (_, cx) = &mut cx.add_window_view({
                 let retries = retries.clone();
                 move |_, _| FailedMediaHarness { retry, retries }
             });
             cx.update(|window, cx| window.draw(cx).clear(cx));
-            (cx, retries)
+            (cx.clone(), retries)
         }
 
         #[gpui::test]
         fn failed_media_without_source_retries_by_pointer_and_keyboard(cx: &mut TestAppContext) {
-            let (cx, retries) = harness(cx, true);
+            let (cx, retries) = &mut harness(cx, true);
             cx.simulate_click(point(px(20.), px(20.)), Modifiers::default());
             assert_eq!(retries.get(), 1);
 
@@ -1832,7 +1829,7 @@ mod tests {
 
         #[gpui::test]
         fn failed_media_without_retry_has_no_action(cx: &mut TestAppContext) {
-            let (cx, retries) = harness(cx, false);
+            let (cx, retries) = &mut harness(cx, false);
             cx.simulate_click(point(px(20.), px(20.)), Modifiers::default());
             assert_eq!(retries.get(), 0);
             cx.update(|window, cx| window.focus_next(cx));

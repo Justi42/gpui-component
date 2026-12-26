@@ -793,7 +793,7 @@ mod tests {
 
     #[gpui::test]
     fn toast_exposes_alert_semantics(cx: &mut gpui::TestAppContext) {
-        let window = cx.add_empty_window();
+        let window = &mut cx.add_empty_window();
         window.update(|window, cx| {
             let mut node = accesskit::Node::new(Role::Alert);
             Toast::new("toast")
@@ -817,7 +817,7 @@ mod tests {
             }
         }
 
-        let (view, cx) = cx.add_window_view(|_, _| Harness {
+        let (view, cx) = &mut cx.add_window_view(|_, _| Harness {
             state: ToastStackState::default(),
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
@@ -848,7 +848,7 @@ mod tests {
             }
         }
 
-        let (view, cx) = cx.add_window_view(|_, cx| Harness {
+        let (view, cx) = &mut cx.add_window_view(|_, cx| Harness {
             state: ToastStackState::default(),
             focus: cx.focus_handle().tab_stop(true),
         });
@@ -901,7 +901,7 @@ mod tests {
             }
         }
 
-        let (view, cx) = cx.add_window_view(|_, _| Harness {
+        let (view, cx) = &mut cx.add_window_view(|_, _| Harness {
             state: ToastStackState::default(),
             show_second: false,
         });
@@ -915,17 +915,17 @@ mod tests {
             view.show_second = true;
             cx.notify();
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let first_reflow_y = cx.debug_bounds("first-toast").unwrap().origin.y;
         assert_eq!(first_reflow_y, initial_y);
 
-        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.advance_clock(Duration::from_millis(200));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let middle_y = cx.debug_bounds("first-toast").unwrap().origin.y;
         assert!(middle_y > initial_y);
         assert!(middle_y < initial_y + px(14.));
 
-        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.advance_clock(Duration::from_millis(200));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         assert_eq!(
             cx.debug_bounds("first-toast").unwrap().origin.y,
@@ -966,7 +966,7 @@ mod tests {
             }
         }
 
-        let (view, cx) = cx.add_window_view(|_, _| Harness {
+        let (view, cx) = &mut cx.add_window_view(|_, _| Harness {
             state: ToastStackState::default(),
             show_second: false,
         });
@@ -979,7 +979,7 @@ mod tests {
         // acquires its real target once the toast has been measured in prepaint.
         // Both the baseline and the final reading are taken settled, so neither
         // carries the fraction of a pixel that separates them mid-flight.
-        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.advance_clock(Duration::from_secs(1));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let initial_y = cx.debug_bounds("bottom-first-toast").unwrap().origin.y;
 
@@ -987,13 +987,13 @@ mod tests {
             view.show_second = true;
             cx.notify();
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(
             cx.debug_bounds("bottom-first-toast").unwrap().origin.y,
             initial_y
         );
 
-        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.advance_clock(Duration::from_millis(200));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let middle_y = cx.debug_bounds("bottom-first-toast").unwrap().origin.y;
         assert!(middle_y < initial_y);
@@ -1002,7 +1002,7 @@ mod tests {
             "middle={middle_y:?}, initial={initial_y:?}"
         );
 
-        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.advance_clock(Duration::from_secs(1));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         assert_eq!(
             cx.debug_bounds("bottom-first-toast").unwrap().origin.y,

@@ -242,7 +242,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let _ = cx.add_window_view(|window, cx| {
+        let _ = &mut cx.add_window_view(|window, cx| {
             let state = cx.new(|cx| TextareaState::new(window, cx));
             assert!(Textarea::new(&state).paste_handler.is_none());
             let textarea = Textarea::new(&state).on_paste(|_, _, _| true);
@@ -267,7 +267,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let _ = cx.add_window_view(|window, cx| {
+        let _ = &mut cx.add_window_view(|window, cx| {
             let state = cx.new(|cx| TextareaState::new(window, cx));
             assert!(Textarea::new(&state).token_hover_listener.is_none());
             let textarea = Textarea::new(&state).on_token_hover(|_, _, _| {});

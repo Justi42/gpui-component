@@ -190,8 +190,9 @@ mod tests {
             let headless = true;
             gpui_platform::current_platform(headless).text_system()
         };
-        let cx =
-            TestAppContext::build_with_text_system(gpui::TestDispatcher::new(0), None, text_system);
+        let cx = TestAppContext::builder()
+            .with_text_system(text_system)
+            .build();
         cx.update(|cx| {
             let enumerated = cx.text_system().all_font_names();
             let default = default_mono_font_family();

@@ -480,7 +480,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| Harness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| Harness);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         cx.update(|window, _| {
@@ -539,7 +539,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| Harness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| Harness);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         // The indicator centers on the first line of the label, so a one-line
@@ -580,7 +580,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| Harness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| Harness);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         cx.update(|window, _| {

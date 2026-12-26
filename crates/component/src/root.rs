@@ -1102,7 +1102,7 @@ mod tests {
     fn size_full_view_fills_window_height(cx: &mut TestAppContext) {
         cx.update(crate::init);
         let bar = Rc::new(Cell::new(None));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let bar = bar.clone();
             move |window, cx| {
                 let view = cx.new(|_| BottomBarDemo { bar });
@@ -1135,7 +1135,7 @@ mod tests {
 
     fn settle(cx: &mut VisualTestContext) {
         cx.update(|window, _| window.refresh());
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
     }
 
     #[derive(Clone, Default)]
@@ -1173,10 +1173,10 @@ mod tests {
         }
     }
 
-    fn after_closed_dialogs(cx: &mut TestAppContext, count: usize) -> &mut VisualTestContext {
+    fn after_closed_dialogs(cx: &mut TestAppContext, count: usize) -> VisualTestContext {
         cx.update(crate::init);
         cx.update(|cx| cx.set_reduce_motion(true));
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, mut cx) = cx.add_window_view(|window, cx| {
             let view = cx.new(|cx| FocusHost {
                 base: cx.focus_handle(),
             });
@@ -1193,7 +1193,7 @@ mod tests {
 
     #[gpui::test]
     fn notifications_paint_above_the_fifth_dialog(cx: &mut TestAppContext) {
-        let cx = after_closed_dialogs(cx, 4);
+        let cx = &mut after_closed_dialogs(cx, 4);
         let order = PaintOrder::default();
         cx.update(|window, cx| {
             let dialog_order = order.clone();
@@ -1231,7 +1231,7 @@ mod tests {
 
     #[gpui::test]
     fn a_select_popup_paints_above_its_dialog_after_many_opens(cx: &mut TestAppContext) {
-        let cx = after_closed_dialogs(cx, 201);
+        let cx = &mut after_closed_dialogs(cx, 201);
         let order = PaintOrder::default();
         open_select_dialog(cx, &order);
         assert_eq!(order.draw(cx), ["dialog", "popup"]);
@@ -1239,7 +1239,7 @@ mod tests {
 
     #[gpui::test]
     fn a_deep_stack_preserves_paint_order_below_popups_and_notifications(cx: &mut TestAppContext) {
-        let cx = after_closed_dialogs(cx, 0);
+        let cx = &mut after_closed_dialogs(cx, 0);
         let order = PaintOrder::default();
         cx.update(|window, cx| {
             for _ in 0..gpui_base::POPUP_PRIORITY {
@@ -1276,7 +1276,7 @@ mod tests {
         });
         let (base, a, b) =
             cx.update(|cx| (cx.focus_handle(), cx.focus_handle(), cx.focus_handle()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let base = base.clone();
             move |window, cx| {
                 let view = cx.new(|_| FocusHost { base });
@@ -1347,7 +1347,7 @@ mod tests {
 
         cx.update(crate::init);
         let (first, second) = cx.update(|cx| (cx.focus_handle(), cx.focus_handle()));
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, cx) = &mut cx.add_window_view(move |window, cx| {
             let view = cx.new(|_| FocusHost { base: first });
             crate::Root::new(view, window, cx)
         });
@@ -1376,7 +1376,7 @@ mod tests {
         cx.update(|cx| cx.set_reduce_motion(false));
         let (base, a, b) =
             cx.update(|cx| (cx.focus_handle(), cx.focus_handle(), cx.focus_handle()));
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, cx) = &mut cx.add_window_view(move |window, cx| {
             let view = cx.new(|_| FocusHost { base });
             crate::Root::new(view, window, cx)
         });
@@ -1388,7 +1388,7 @@ mod tests {
                     dialog.child(div().track_focus(&content))
                 })
             }));
-            cx.executor().advance_clock(Duration::from_secs(1));
+            cx.advance_clock(Duration::from_secs(1));
             settle(cx);
             cx.update(|window, cx| inner.focus(window, cx));
             settle(cx);
@@ -1404,7 +1404,7 @@ mod tests {
             assert!(b.is_focused(window));
         });
 
-        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.advance_clock(Duration::from_secs(1));
         settle(cx);
         settle(cx);
         cx.update(|window, cx| {
@@ -1439,7 +1439,7 @@ mod tests {
                 div().into_any_element()
             }));
         });
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(|_| PickTarget);
             crate::Root::new(view, window, cx)
         });
@@ -1509,7 +1509,7 @@ mod tests {
             cx.update(crate::init);
             let renders = Rc::new(Cell::new(0));
             let ticker = cx.new(|_| Ticker(0));
-            let (_, cx) = cx.add_window_view({
+            let (_, cx) = &mut cx.add_window_view({
                 let renders = renders.clone();
                 let ticker = ticker.clone();
                 move |window, cx| {

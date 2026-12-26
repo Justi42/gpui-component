@@ -392,7 +392,7 @@ mod tests {
     fn backdrop_is_not_closable_by_default(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
         let close_requested = Rc::new(Cell::new(false));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let close_requested = close_requested.clone();
             move |_, _| Harness { close_requested }
         });
@@ -421,7 +421,7 @@ mod tests {
 
         cx.update(crate::init);
         let bounds = Rc::new(Cell::new(Bounds::default()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let bounds = bounds.clone();
             move |_, _| TopLeft(bounds)
         });
@@ -492,7 +492,7 @@ mod tests {
         });
         let (o, confirmed_in, cancelled_in) =
             (outside.clone(), confirmed.clone(), cancelled.clone());
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, cx) = &mut cx.add_window_view(move |window, cx| {
             let view = cx.new(|_| Harness {
                 outside: o,
                 confirmed: confirmed_in,

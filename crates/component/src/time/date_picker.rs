@@ -21,7 +21,7 @@ use crate::{
     v_flex,
 };
 
-use super::calendar::{Calendar, CalendarEvent, CalendarState, Date, Matcher};
+use super::calendar::{Calendar, CalendarEvent, CalendarState, Date, Granularity, Matcher};
 use super::time_field::{
     HourCycle, TimeField, TimeFieldEvent, TimeFieldState, TimePrecision, tabular_figures,
 };
@@ -376,6 +376,19 @@ impl DatePickerState {
         });
     }
 
+    /// Turn the picker into a month or year picker. The displayed value is truncated to match.
+    pub fn set_granularity(
+        &mut self,
+        granularity: Granularity,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.calendar.update(cx, |state, cx| {
+            state.set_granularity(granularity, cx);
+        });
+        cx.notify();
+    }
+
     /// The precision the popup edits times at, or `None` when it edits dates only.
     fn edited_time_precision(&self) -> Option<TimePrecision> {
         self.time_precision.filter(|_| self.date.is_single())
@@ -559,7 +572,12 @@ impl DatePickerState {
         self.focus_handle.focus(window, cx);
     }
 
-    fn display_format(&self) -> SharedString {
+    fn display_format(&self, cx: &App) -> SharedString {
+        match self.calendar.read(cx).granularity() {
+            Granularity::Year => return "%Y".into(),
+            Granularity::Month => return "%Y/%m".into(),
+            Granularity::Day => {}
+        }
         if let Some(format) = &self.date_format {
             return format.clone();
         }
@@ -577,6 +595,7 @@ pub struct DatePicker {
     style: StyleRefinement,
     state: Entity<DatePickerState>,
     cleanable: bool,
+    clean_on_hover: bool,
     placeholder: Option<SharedString>,
     accessibility_label: Option<SharedString>,
     accessibility_id: Option<SharedString>,
@@ -637,6 +656,7 @@ impl DatePicker {
             id: ("date-picker", state.entity_id()).into(),
             state: state.clone(),
             cleanable: false,
+            clean_on_hover: false,
             placeholder: None,
             accessibility_label: None,
             accessibility_id: None,
@@ -673,6 +693,12 @@ impl DatePicker {
     /// Set whether to show the clear button when the input field is not empty, default is false.
     pub fn cleanable(mut self, cleanable: bool) -> Self {
         self.cleanable = cleanable;
+        self
+    }
+
+    /// Show the clear button only while the picker is hovered, default is false.
+    pub fn clean_on_hover(mut self, clean_on_hover: bool) -> Self {
+        self.clean_on_hover = clean_on_hover;
         self
     }
 
@@ -742,7 +768,7 @@ impl RenderOnce for DatePicker {
             .unwrap_or_else(|| t!("DatePicker.placeholder").into());
         let display_title = state
             .date_time()
-            .format(&state.display_format())
+            .format(&state.display_format(cx))
             .unwrap_or(placeholder);
 
         let (bg, fg) = input_style(self.disabled, cx);
@@ -800,7 +826,9 @@ impl RenderOnce for DatePicker {
                         |this| this.focus_ring_style(window, cx),
                     )
                     .input_text_size(self.size)
-                    .input_size(self.size)
+                    // Unstyled pickers sit flush with adjacent text.
+                    .when(self.appearance, |this| this.input_size(self.size))
+                    .group("date-picker")
                     .when(!self.disabled, |this| {
                         this.on_click(
                             window.listener_for(&self.state, DatePickerState::toggle_calendar),
@@ -833,9 +861,19 @@ impl RenderOnce for DatePicker {
                             )
                             .when(!self.disabled, |this| {
                                 this.when(show_clean, |this| {
-                                    this.child(clear_button(cx).on_click(
+                                    let clear = clear_button(cx).on_click(
                                         window.listener_for(&self.state, DatePickerState::clean),
-                                    ))
+                                    );
+                                    this.child(
+                                        div()
+                                            .when(self.clean_on_hover, |this| {
+                                                this.opacity(0.)
+                                                    .group_hover("date-picker", |this| {
+                                                        this.opacity(1.)
+                                                    })
+                                            })
+                                            .child(clear),
+                                    )
                                 })
                                 .when(!show_clean, |this| {
                                     this.child(
@@ -943,7 +981,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|window, cx| Harness {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| Harness {
             state: cx.new(|cx| DatePickerState::new(window, cx)),
         });
         cx.simulate_resize(size(px(800.), px(600.)));
@@ -985,7 +1023,7 @@ mod tests {
     #[gpui::test]
     fn the_calendar_closes_on_a_press_the_window_cannot_see(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|window, cx| Harness {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| Harness {
             state: cx.new(|cx| DatePickerState::new(window, cx)),
         });
         cx.update(|window, _| {
@@ -1018,7 +1056,7 @@ mod tests {
     #[gpui::test]
     fn state_number_of_months_reaches_the_calendar(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|window, cx| Harness {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| Harness {
             state: cx.new(|cx| DatePickerState::new(window, cx).number_of_months(2)),
         });
         cx.simulate_resize(size(px(800.), px(600.)));
@@ -1047,7 +1085,7 @@ mod tests {
         // never on the same date, and one of them is not the system's.
         for hours in [14, -12] {
             let zone = TimeZone::fixed(jiff::tz::offset(hours));
-            let (view, cx) = cx.add_window_view(|window, cx| Harness {
+            let (view, cx) = &mut cx.add_window_view(|window, cx| Harness {
                 state: cx.new(|cx| DatePickerState::new(window, cx).time_zone(zone.clone())),
             });
             cx.update(|window, cx| window.draw(cx).clear(cx));
@@ -1064,7 +1102,7 @@ mod tests {
     #[gpui::test]
     fn state_set_time_zone_moves_today(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|window, cx| Harness {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| Harness {
             state: cx.new(|cx| DatePickerState::new(window, cx)),
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
@@ -1104,7 +1142,7 @@ mod tests {
     #[gpui::test]
     fn accessibility_label_names_the_picker(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|window, cx| NamedHarness {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| NamedHarness {
             state: cx.new(|cx| DatePickerState::new(window, cx)),
         });
         let state = cx.update(|_, cx| view.read(cx).state.clone());
@@ -1141,7 +1179,7 @@ mod tests {
     #[gpui::test]
     fn a_disabled_picker_ignores_editing_keys(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|window, cx| DisabledHarness {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| DisabledHarness {
             state: cx.new(|cx| DatePickerState::new(window, cx)),
             disabled: true,
         });

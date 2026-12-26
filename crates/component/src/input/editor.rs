@@ -251,7 +251,7 @@ mod tests {
     #[gpui::test]
     fn gutter_overrides_and_removal_reach_the_rendered_editor(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|window, cx| GutterHarness {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| GutterHarness {
             state: cx.new(|cx| EditorState::new(window, cx).default_value("hello\nworld")),
             overrides: None,
         });
@@ -378,7 +378,7 @@ mod tests {
         });
         let spacing_edges = Rc::new(Cell::new((px(0.), px(0.))));
         let mut view = None;
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let editor = cx.new(|cx| GutterHarness {
                 state: cx.new(|cx| {
                     EditorState::new(window, cx)
@@ -458,7 +458,7 @@ mod tests {
     fn line_height(cx: &mut TestAppContext, text_size: Option<Pixels>) -> Pixels {
         cx.update(crate::init);
         let mut state = None;
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let editor = cx.new(|cx| EditorState::new(window, cx).default_value("fn main() {}"));
             state = Some(editor.clone());
             Harness {
@@ -505,7 +505,7 @@ mod tests {
     fn top_inset(cx: &mut TestAppContext, size: Option<Size>) -> (Pixels, Pixels) {
         cx.update(crate::init);
         let mut state = None;
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let editor = cx.new(|cx| EditorState::new(window, cx).default_value("fn main() {}"));
             state = Some(editor.clone());
             SizedHarness {
@@ -546,7 +546,7 @@ mod tests {
     fn a_gutter_on_the_right_keeps_the_padding_it_has_on_the_left(cx: &mut TestAppContext) {
         cx.update(crate::init);
         let mut state = None;
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let editor = cx.new(|cx| EditorState::new(window, cx).default_value("fn main() {}"));
             state = Some(editor.clone());
             Harness {
@@ -577,7 +577,7 @@ mod tests {
         use gpui::EntityInputHandler as _;
         cx.update(crate::init);
         let mut state = None;
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let editor = cx.new(|cx| EditorState::new(window, cx).language("plaintext"));
             // Plain-text defaults apply before the first render.
             editor.update(cx, |state, cx| {
@@ -697,7 +697,7 @@ mod tests {
             ("x = \"value\"", 10, "(", "x = \"value(\""),
         ] {
             let mut state = None;
-            let (_, cx) = cx.add_window_view(|window, cx| {
+            let (_, cx) = &mut cx.add_window_view(|window, cx| {
                 let editor = cx.new(|cx| EditorState::new(window, cx).default_value(before));
                 state = Some(editor.clone());
                 Harness {
@@ -731,7 +731,7 @@ mod tests {
             )
         });
         let mut state = None;
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let editor = cx.new(|cx| EditorState::new(window, cx).language("rust"));
             state = Some(editor.clone());
             Harness {
@@ -770,7 +770,7 @@ mod tests {
 
         cx.update(crate::init);
         let mut editor = None;
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let state = cx.new(|cx| EditorState::new(window, cx).default_value("first\nsecond"));
             editor = Some(state.clone());
             Harness {
@@ -817,7 +817,7 @@ mod tests {
         cx.update(crate::init);
         let mut editor = None;
         let mut harness = None;
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let state = cx.new(|cx| EditorState::new(window, cx).default_value("first\nsecond"));
             editor = Some(state.clone());
             harness = Some(cx.entity());
@@ -908,7 +908,7 @@ mod tests {
         cx.update(crate::init);
         let opened: Rc<std::cell::RefCell<Vec<_>>> = Default::default();
         let mut editor = None;
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let state = cx.new(|cx| EditorState::new(window, cx).default_value("one\ntwo\nthree"));
             editor = Some(state.clone());
             MenuHarness {
@@ -967,7 +967,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let _ = cx.add_window_view(|window, cx| {
+        let _ = &mut cx.add_window_view(|window, cx| {
             let state = cx.new(|cx| EditorState::new(window, cx));
             assert!(Editor::new(&state).paste_handler.is_none());
             let editor = Editor::new(&state).on_paste(|_, _, _| true);

@@ -5796,7 +5796,7 @@ mod tests {
     fn auto_grow_textarea_follows_rewrap_at_unchanged_width(cx: &mut TestAppContext) {
         cx.update(crate::init);
         let long = "5277e49f-ad10-4d1c-9ce1-0123456789ab-5277e49f-ad10-4d1c-9ce1-0123456789ab";
-        let (view, cx) = cx.add_window_view(move |window, cx| {
+        let (view, cx) = &mut cx.add_window_view(move |window, cx| {
             FontSizeHarness(
                 cx.new(|cx| {
                     crate::input::TextareaState::new(window, cx)
@@ -5818,9 +5818,9 @@ mod tests {
             cx.notify();
         });
         // Only the event loop and the frames the input itself asks for.
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         while cx.update(|window, cx| window.simulate_next_frame(cx)) > 0 {
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
         }
         let (height, line, wrapped) = field.read_with(cx, |f, _| {
             (
@@ -5857,7 +5857,7 @@ mod tests {
     fn auto_grow_textarea_has_its_wrapped_height_in_the_first_frame(cx: &mut TestAppContext) {
         cx.update(crate::init);
         let long = "5277e49f-ad10-4d1c-9ce1-0123456789ab-5277e49f-ad10-4d1c-9ce1-0123456789ab";
-        let (view, cx) = cx.add_window_view(|_, _| FirstFrameHarness(None));
+        let (view, cx) = &mut cx.add_window_view(|_, _| FirstFrameHarness(None));
         let draw = |cx: &mut VisualTestContext| {
             cx.update(|window, cx| {
                 window.refresh();
@@ -5998,7 +5998,7 @@ mod tests {
     ) -> (Pixels, Pixels, Pixels) {
         cx.update(crate::init);
         let text = text.to_string();
-        let (view, cx) = cx.add_window_view(move |window, cx| {
+        let (view, cx) = &mut cx.add_window_view(move |window, cx| {
             ScaledTextareaHarness(cx.new(|cx| {
                 crate::input::TextareaState::new(window, cx)
                     .auto_grow(min_rows, max_rows)
@@ -6057,15 +6057,12 @@ mod tests {
 
     impl Render for DecorationHarness {
         fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-            div()
-                .size_full()
-                .child(gutter_icon_in_the_atlas())
-                .child(match self.1 {
-                    Some(gap) => Editor::new(&self.0)
-                        .with_line_number_renderer(MeasuredLineNumbers(gap))
-                        .into_any_element(),
-                    None => Editor::new(&self.0).into_any_element(),
-                })
+            div().size_full().child(match self.1 {
+                Some(gap) => Editor::new(&self.0)
+                    .with_line_number_renderer(MeasuredLineNumbers(gap))
+                    .into_any_element(),
+                None => Editor::new(&self.0).into_any_element(),
+            })
         }
     }
 
@@ -6095,26 +6092,26 @@ mod tests {
         gpui::green()
     }
 
-    fn gutter_icon_in_the_atlas() -> impl IntoElement {
-        gpui::canvas(
-            |_, _, _| {},
-            |_, _, window, cx| {
-                for (width, height) in (1..=128).flat_map(|side| {
-                    [(side, side), (side, side + 1), (side + 1, side)]
-                }) {
-                    let side = |side: i32| px(side as f32 / window.scale_factor());
-                    let _ = window.paint_svg(
-                        Bounds::new(point(px(0.), px(0.)), size(side(width), side(height))),
-                        GUTTER_ICON_PATH.into(),
-                        Some(br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16"/></svg>"#),
-                        gpui::TransformationMatrix::default(),
-                        gpui::transparent_black(),
-                        cx,
-                    );
-                }
-            },
-        )
-        .absolute()
+    struct GutterIconAssets;
+
+    impl gpui::AssetSource for GutterIconAssets {
+        fn load(&self, path: &str) -> gpui::Result<Option<std::borrow::Cow<'static, [u8]>>> {
+            Ok((path == GUTTER_ICON_PATH).then(|| {
+                br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16"/></svg>"#
+                    .as_slice()
+                    .into()
+            }))
+        }
+
+        fn list(&self, _: &str) -> gpui::Result<Vec<gpui::SharedString>> {
+            Ok(Vec::new())
+        }
+    }
+
+    fn app_with_gutter_icon(cx: &TestAppContext) -> TestAppContext {
+        cx.new_app_builder()
+            .with_assets(std::sync::Arc::new(GutterIconAssets))
+            .build()
     }
 
     fn painted_gutter_icons(window: &Window) -> Vec<Bounds<Pixels>> {
@@ -6205,6 +6202,7 @@ mod tests {
 
     #[gpui::test]
     fn gutter_icons_need_a_provider_that_has_them_and_the_line_numbers(cx: &mut TestAppContext) {
+        let cx = &mut app_with_gutter_icon(cx);
         let (editor, window) = decoration_editor(cx, "a\nb\nc", false);
         let mut cx = VisualTestContext::from_window(window.into(), cx);
         cx.update(|window, cx| {
@@ -6325,6 +6323,7 @@ mod tests {
 
     #[gpui::test]
     fn gutter_icons_have_a_column_left_of_the_line_numbers(cx: &mut TestAppContext) {
+        let cx = &mut app_with_gutter_icon(cx);
         for rem_size in [16., 24., 32.] {
             for (lines, widest) in [(150, 99), (1_200, 999)] {
                 let text = format!("{}\n{}", "wide ".repeat(80), "x\n".repeat(lines));
@@ -6415,6 +6414,7 @@ mod tests {
 
     #[gpui::test]
     fn gutter_icons_keep_to_the_outer_edge_of_a_right_gutter(cx: &mut TestAppContext) {
+        let cx = &mut app_with_gutter_icon(cx);
         let (editor, window) = decoration_editor(cx, &"x\n".repeat(20), false);
         let mut cx = VisualTestContext::from_window(window.into(), cx);
         cx.update(|window, cx| {
@@ -6740,6 +6740,7 @@ mod tests {
 
     #[gpui::test]
     fn a_right_gutter_is_mirrored(cx: &mut TestAppContext) {
+        let cx = &mut app_with_gutter_icon(cx);
         let (editor, window) = decoration_editor(cx, "a\n  b\nc\n".repeat(40).as_str(), false);
         let mut cx = VisualTestContext::from_window(window.into(), cx);
         cx.update(|window, cx| {
@@ -6847,6 +6848,7 @@ mod tests {
 
     #[gpui::test]
     fn the_gutter_order_counts_from_the_text(cx: &mut TestAppContext) {
+        let cx = &mut app_with_gutter_icon(cx);
         let (editor, window) = decoration_editor(cx, "a\n  b\nc", false);
         let mut cx = VisualTestContext::from_window(window.into(), cx);
         cx.update(|window, cx| {
@@ -7433,7 +7435,7 @@ mod tests {
         let view = window.root(cx).unwrap();
         let mut cx = VisualTestContext::from_window(window.into(), cx);
         cx.update(|window, _| window.activate_window());
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let draw = |cx: &mut VisualTestContext| {
             cx.update(|window, cx| {
                 window.refresh();
@@ -7851,8 +7853,7 @@ mod tests {
 
         swipe_at_textarea(&mut cx, 0., Ended);
         for _ in 0..120 {
-            cx.executor()
-                .advance_clock(std::time::Duration::from_millis(16));
+            cx.advance_clock(std::time::Duration::from_millis(16));
             cx.update(|window, cx| window.draw(cx).clear(cx));
         }
         let stretch = cx.update(|_, cx| textarea.read(cx).overscroll.offset());
@@ -8145,7 +8146,7 @@ mod tests {
         let input = input.unwrap();
         let mut cx = VisualTestContext::from_window(window.into(), cx);
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let dirty_after_painting_at = |y: f32, cx: &mut VisualTestContext| {
             top.set(y);
             cx.update(|window, cx| {
@@ -8223,7 +8224,7 @@ mod tests {
         // The input's first layout notifies it, for a second frame.
         for _ in 0..2 {
             cx.update(|window, cx| window.draw(cx).clear(cx));
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
         }
 
         let page_renders = renders.get();
@@ -8234,7 +8235,7 @@ mod tests {
                 delta: ScrollDelta::Pixels(point(px(0.), px(-8.))),
                 ..Default::default()
             });
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             // The next frame, with nothing dirty.
             cx.update(|window, cx| window.draw(cx).clear(cx));
             assert_eq!(renders.get(), page_renders, "wheel {wheel}");
@@ -11403,7 +11404,7 @@ mod tests {
         let right_click = |cx: &mut VisualTestContext, position: Point<Pixels>| {
             cx.simulate_mouse_down(position, MouseButton::Right, Default::default());
             cx.simulate_mouse_up(position, MouseButton::Right, Default::default());
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             let hit = opened.borrow_mut().pop().expect("the menu opened");
             let selected = cx.update(|_, cx| editor.read(cx).selected_range());
             (hit.unwrap(), selected)
@@ -11470,7 +11471,7 @@ mod tests {
 
         fn settle(cx: &mut VisualTestContext) {
             for _ in 0..120 {
-                cx.executor().advance_clock(Duration::from_millis(16));
+                cx.advance_clock(Duration::from_millis(16));
                 paint(cx);
             }
         }
@@ -11931,7 +11932,7 @@ mod tests {
                         px(0.),
                         "a child-consumed terminal delta must not also stretch the Input"
                     );
-                    cx.executor().advance_clock(Duration::from_millis(300));
+                    cx.advance_clock(Duration::from_millis(300));
                     paint(&mut cx);
                     assert_eq!(outer.bounds().origin.y, outer_origin);
                     assert_eq!(

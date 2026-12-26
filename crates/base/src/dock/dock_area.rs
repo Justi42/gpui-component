@@ -2527,7 +2527,7 @@ mod tests {
         assert_eq!(scale_sizes_to(px(800.), &zeroed), zeroed.to_vec());
     }
 
-    fn setup(cx: &mut TestAppContext) -> (Entity<DockArea>, &mut VisualTestContext) {
+    fn setup(cx: &mut TestAppContext) -> (Entity<DockArea>, VisualTestContext) {
         cx.update(|cx| {
             let _ = crate::Theme::global_mut(cx);
         });
@@ -2536,7 +2536,7 @@ mod tests {
 
     #[gpui::test]
     fn dock_size_change_emits_one_layout_event(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.update(|window, cx| {
             area.update(cx, |area, cx| {
                 area.set_dock(
@@ -2575,7 +2575,7 @@ mod tests {
     /// it itself or a host without `DockSkin` never persists it.
     #[gpui::test]
     fn a_dock_resize_reports_a_layout_change_only_when_it_changes_one(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.simulate_resize(size(px(800.), px(600.)));
         cx.update(|window, cx| {
             area.update(cx, |area, cx| {
@@ -2588,7 +2588,7 @@ mod tests {
                 area.set_dock_size(DockPlacement::Left, px(200.), window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         let events = Rc::new(Cell::new(0));
@@ -2625,7 +2625,7 @@ mod tests {
 
     #[gpui::test]
     fn center_min_size_limits_dock_resize_without_changing_defaults(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.simulate_resize(size(px(800.), px(600.)));
         cx.update(|window, cx| {
             area.update(cx, |area, cx| {
@@ -2646,7 +2646,7 @@ mod tests {
                 area.set_dock_size(DockPlacement::Bottom, px(200.), window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         // Default leaves PANEL_MIN_SIZE for the center.
@@ -2691,7 +2691,7 @@ mod tests {
 
     #[gpui::test]
     fn a_bottom_dock_can_span_beneath_the_side_docks(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.simulate_resize(size(px(800.), px(600.)));
         cx.update(|window, cx| {
             area.update(cx, |area, cx| {
@@ -2728,7 +2728,7 @@ mod tests {
                 }
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         draw_frames(cx, 3);
 
         let bounds =
@@ -2751,7 +2751,7 @@ mod tests {
         cx.update(|_, cx| {
             area.update(cx, |area, cx| area.set_bottom_dock_spans_sides(true, cx));
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         draw_frames(cx, 3);
 
         let left = bounds("Left", cx);
@@ -2791,7 +2791,7 @@ mod tests {
         cx.update(|_, cx| {
             area.update(cx, |area, cx| area.set_bottom_dock_spans_sides(false, cx));
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         draw_frames(cx, 3);
         assert_eq!(
             bounds("Bottom", cx),
@@ -2802,7 +2802,7 @@ mod tests {
 
     #[gpui::test]
     fn a_spanning_bottom_dock_still_resizes_closes_and_reopens(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.simulate_resize(size(px(800.), px(600.)));
         cx.update(|window, cx| {
             area.update(cx, |area, cx| {
@@ -2834,7 +2834,7 @@ mod tests {
                 area.set_dock_collapsible(DockPlacement::Bottom, true, window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         draw_frames(cx, 3);
 
         cx.update(|window, cx| {
@@ -2843,7 +2843,7 @@ mod tests {
                 area.end_dock_resize(DockPlacement::Bottom, window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         draw_frames(cx, 3);
         assert_eq!(
             cx.read(|cx| area.read(cx).dock_size(DockPlacement::Bottom)),
@@ -2866,7 +2866,7 @@ mod tests {
                 area.toggle_dock(DockPlacement::Bottom, window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         draw_frames(cx, 3);
         assert!(!cx.read(|cx| area.read(cx).is_dock_open(DockPlacement::Bottom)));
 
@@ -2875,7 +2875,7 @@ mod tests {
                 area.toggle_dock(DockPlacement::Bottom, window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         draw_frames(cx, 3);
         assert!(cx.read(|cx| area.read(cx).is_dock_open(DockPlacement::Bottom)));
         let reopened = cx.debug_bounds("Bottom").expect("Bottom");
@@ -2890,7 +2890,7 @@ mod tests {
     #[gpui::test]
     fn a_bottom_dock_drag_over_its_strip_settles_active_state_once(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.simulate_resize(size(px(800.), px(600.)));
         cx.update(|window, cx| {
             area.update(cx, |area, cx| {
@@ -2903,7 +2903,7 @@ mod tests {
                 area.set_dock_size(DockPlacement::Bottom, px(200.), window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|window, cx| window.draw(cx).clear(cx));
         drain(&log);
 
@@ -2914,7 +2914,7 @@ mod tests {
                     area.resize_dock(DockPlacement::Bottom, point(px(400.), px(y)), window, cx);
                 });
             });
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
         }
         assert!(cx.read(|cx| area.read(cx).is_dock_open(DockPlacement::Bottom)));
         assert_eq!(drain_active(&log), []);
@@ -2924,21 +2924,17 @@ mod tests {
                 area.end_dock_resize(DockPlacement::Bottom, window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert!(!cx.read(|cx| area.read(cx).is_dock_open(DockPlacement::Bottom)));
         assert_eq!(drain_active(&log), [("Bottom", false)]);
     }
 
     /// Two tab groups side by side, holding one logging panel each.
-    fn two_groups<'a>(
+    fn two_groups(
         log: &Log,
-        cx: &'a mut TestAppContext,
-    ) -> (
-        Entity<DockArea>,
-        Entity<TestPanel>,
-        &'a mut VisualTestContext,
-    ) {
-        let (area, cx) = setup(cx);
+        cx: &mut TestAppContext,
+    ) -> (Entity<DockArea>, Entity<TestPanel>, VisualTestContext) {
+        let (area, cx) = &mut setup(cx);
         let log = log.clone();
         let alpha = cx.update(|window, cx| {
             let alpha = TestPanel::logging("Alpha", &log, cx);
@@ -2954,7 +2950,7 @@ mod tests {
             });
             alpha
         });
-        (area, alpha, cx)
+        (area.clone(), alpha, cx.clone())
     }
 
     /// The id of the center split's `ix`-th child container.
@@ -2998,7 +2994,7 @@ mod tests {
                 );
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
     }
 
     fn collect_sizes(state: &PanelState, out: &mut Vec<Pixels>) {
@@ -3023,17 +3019,13 @@ mod tests {
     /// The `DockItem::tabs` the old `TabPanel` tests built is now a described
     /// layout the area reconciles, so the group entity is reached through the
     /// tree rather than handed back by the constructor.
-    fn one_group<'a>(
+    fn one_group(
         log: &Log,
         names: &[&'static str],
         active_ix: Option<usize>,
-        cx: &'a mut TestAppContext,
-    ) -> (
-        Entity<DockArea>,
-        Vec<Entity<TestPanel>>,
-        &'a mut VisualTestContext,
-    ) {
-        let (area, cx) = setup(cx);
+        cx: &mut TestAppContext,
+    ) -> (Entity<DockArea>, Vec<Entity<TestPanel>>, VisualTestContext) {
+        let (area, cx) = &mut setup(cx);
         let log = log.clone();
         let names = names.to_vec();
         let panels = cx.update(|window, cx| {
@@ -3050,7 +3042,8 @@ mod tests {
             area.update(cx, |area, cx| area.set_center(layout, window, cx));
             panels
         });
-        (area, panels, cx)
+        cx.run_until_parked_with_frame();
+        (area.clone(), panels, cx.clone())
     }
 
     /// The live group behind the center split's `ix`-th child.
@@ -3076,7 +3069,7 @@ mod tests {
                 area.move_panel(panel, InsertTarget::Tabs { node, ix, activate }, window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
     }
 
     fn is_center_empty(area: &Entity<DockArea>, cx: &mut VisualTestContext) -> bool {
@@ -3085,7 +3078,7 @@ mod tests {
 
     #[gpui::test]
     fn a_layout_installs_and_dumps_back_to_the_same_state(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.update(|window, cx| {
             let alpha = TestPanel::new("Alpha", cx);
             let beta = TestPanel::new("Beta", cx);
@@ -3110,8 +3103,8 @@ mod tests {
     #[gpui::test]
     fn moving_a_panel_reuses_its_entity(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, alpha, cx) = two_groups(&log, cx);
-        cx.run_until_parked();
+        let (area, alpha, cx) = &mut two_groups(&log, cx);
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         let destination = child_node(&area, 1, cx);
@@ -3172,8 +3165,8 @@ mod tests {
     #[gpui::test]
     fn a_moved_panel_is_not_told_it_was_removed(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, alpha, cx) = two_groups(&log, cx);
-        cx.run_until_parked();
+        let (area, alpha, cx) = &mut two_groups(&log, cx);
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         move_alpha_into_the_other_group(&area, &alpha, cx);
@@ -3190,14 +3183,14 @@ mod tests {
         // just as well against a `DockArea` that never calls `on_removed` at
         // all.
         let log = log_of();
-        let (area, alpha, cx) = two_groups(&log, cx);
-        cx.run_until_parked();
+        let (area, alpha, cx) = &mut two_groups(&log, cx);
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         cx.update(|window, cx| {
             area.update(cx, |area, cx| area.remove_panel(alpha.clone(), window, cx));
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert!(
             drain(&log).contains(&("Alpha", PanelSignal::Removed)),
@@ -3208,8 +3201,8 @@ mod tests {
     #[gpui::test]
     fn reconciling_an_unchanged_tree_creates_no_entities(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, _alpha, cx) = two_groups(&log, cx);
-        cx.run_until_parked();
+        let (area, _alpha, cx) = &mut two_groups(&log, cx);
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         let before = cx.read(|cx| area.read(cx).container_entity_ids());
@@ -3221,7 +3214,7 @@ mod tests {
             before, after,
             "a steady-state pass creates and drops nothing"
         );
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(
             drain(&log),
             vec![],
@@ -3231,7 +3224,7 @@ mod tests {
 
     #[gpui::test]
     fn a_loaded_layout_round_trips_through_dump(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.update(|_, cx| register_test_panels(cx));
 
         let json = include_str!("fixtures/nested_splits.json");
@@ -3260,7 +3253,7 @@ mod tests {
 
     #[gpui::test]
     fn a_dumped_live_layout_has_no_zero_sizes(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.update(|window, cx| {
             let alpha = TestPanel::new("Alpha", cx);
             let beta = TestPanel::new("Beta", cx);
@@ -3300,7 +3293,7 @@ mod tests {
     /// layout pass has already rescaled that slot to fit the window.
     #[gpui::test]
     fn a_dumped_split_writes_the_sizes_it_is_actually_drawn_at(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.update(|window, cx| {
             let alpha = TestPanel::new("Alpha", cx);
             let beta = TestPanel::new("Beta", cx);
@@ -3314,7 +3307,7 @@ mod tests {
                 );
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let root = cx.read(|cx| {
             area.read(cx)
@@ -3344,7 +3337,7 @@ mod tests {
 
     #[gpui::test]
     fn set_split_sizes_restores_a_share_and_reports_it(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.update(|window, cx| {
             let alpha = TestPanel::new("Alpha", cx);
             let beta = TestPanel::new("Beta", cx);
@@ -3358,7 +3351,7 @@ mod tests {
                 );
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let root = cx.read(|cx| {
             area.read(cx)
@@ -3382,7 +3375,7 @@ mod tests {
                 area.set_split_sizes(root, vec![px(100.), px(300.)], window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(events.get(), 1);
         let measured = cx.read(|cx| area.read(cx).splits[&root].entity.read(cx).sizes().clone());
         let share = measured[0].as_f32() / (measured[0].as_f32() + measured[1].as_f32());
@@ -3393,7 +3386,7 @@ mod tests {
                 area.set_split_sizes(root, vec![px(10.)], window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(events.get(), 1);
         let after = cx.read(|cx| area.read(cx).splits[&root].entity.read(cx).sizes().clone());
         assert_eq!(after, measured);
@@ -3407,7 +3400,7 @@ mod tests {
     #[gpui::test]
     fn a_panel_dropped_beside_another_takes_half_the_split(cx: &mut TestAppContext) {
         let log = Log::default();
-        let (area, panels, cx) = one_group(&log, &["Alpha", "Beta"], None, cx);
+        let (area, panels, cx) = &mut one_group(&log, &["Alpha", "Beta"], None, cx);
         let group = child_node(&area, 0, cx);
         let beta = panel_id_of(&panels[1]);
 
@@ -3425,7 +3418,7 @@ mod tests {
                 );
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let root = cx.read(|cx| {
             area.read(cx)
@@ -3449,7 +3442,7 @@ mod tests {
     /// the sizes to the container.
     #[gpui::test]
     fn a_named_split_size_comes_out_of_the_neighbour_only(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let gamma = cx.update(|window, cx| {
             let alpha = TestPanel::new("Alpha", cx);
             let beta = TestPanel::new("Beta", cx);
@@ -3468,7 +3461,7 @@ mod tests {
             });
             gamma
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let alpha_group = child_node(&area, 0, cx);
         let root = cx.read(|cx| {
             area.read(cx)
@@ -3493,7 +3486,7 @@ mod tests {
                 );
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let after = cx.read(|cx| area.read(cx).splits[&root].entity.read(cx).sizes().clone());
         assert_eq!(after.len(), 3, "{after:?}");
@@ -3524,10 +3517,10 @@ mod tests {
     #[gpui::test]
     fn adding_a_held_panel_again_places_it_once(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, panels, cx) = one_group(&log, &["Alpha", "Beta"], Some(1), cx);
+        let (area, panels, cx) = &mut one_group(&log, &["Alpha", "Beta"], Some(1), cx);
         let alpha = panels[0].clone();
         let alpha_id = panel_id_of(&alpha);
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         cx.update(|window, cx| {
@@ -3535,7 +3528,7 @@ mod tests {
                 area.add_panel(alpha.clone(), DockPlacement::Center, None, window, cx)
             })
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert_eq!(
             panels_in(&area, DockPlacement::Center, cx),
@@ -3559,7 +3552,7 @@ mod tests {
                 area.add_panel(alpha.clone(), DockPlacement::Left, None, window, cx)
             })
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert!(!panels_in(&area, DockPlacement::Center, cx).contains(&alpha_id));
         assert_eq!(panels_in(&area, DockPlacement::Left, cx), vec![alpha_id]);
@@ -3580,9 +3573,9 @@ mod tests {
     #[gpui::test]
     fn installing_a_layout_moves_panels_held_elsewhere(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, alpha, cx) = two_groups(&log, cx);
+        let (area, alpha, cx) = &mut two_groups(&log, cx);
         let alpha_id = panel_id_of(&alpha);
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         cx.update(|window, cx| {
@@ -3595,7 +3588,7 @@ mod tests {
                 )
             })
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert!(!panels_in(&area, DockPlacement::Center, cx).contains(&alpha_id));
         assert_eq!(panels_in(&area, DockPlacement::Left, cx), vec![alpha_id]);
@@ -3614,7 +3607,7 @@ mod tests {
                 area.set_center(DockLayout::tabs().panel(alpha.clone()), window, cx)
             })
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert_eq!(panels_in(&area, DockPlacement::Center, cx), vec![alpha_id]);
         assert!(panels_in(&area, DockPlacement::Left, cx).is_empty());
@@ -3637,13 +3630,13 @@ mod tests {
                 area.split_at(node, panel, Placement::Right, window, cx)
             })
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
     }
 
     #[gpui::test]
     fn splitting_a_held_panel_moves_it(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, panels, cx) = one_group(&log, &["Alpha", "Beta"], None, cx);
+        let (area, panels, cx) = &mut one_group(&log, &["Alpha", "Beta"], None, cx);
         let (alpha, beta) = (panel_id_of(&panels[0]), panel_id_of(&panels[1]));
         let gamma = cx.update(|window, cx| {
             let gamma = TestPanel::logging("Gamma", &log, cx);
@@ -3652,7 +3645,7 @@ mod tests {
             });
             panel_id_of(&gamma)
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         drain(&log);
         let group = child_node(&area, 0, cx);
 
@@ -3683,7 +3676,7 @@ mod tests {
     #[gpui::test]
     fn splitting_an_unowned_panel_is_ignored(cx: &mut TestAppContext) {
         let log = Log::default();
-        let (area, _panels, cx) = one_group(&log, &["Alpha", "Beta"], None, cx);
+        let (area, _panels, cx) = &mut one_group(&log, &["Alpha", "Beta"], None, cx);
         let group = child_node(&area, 0, cx);
         let before = cx.read(|cx| area.read(cx).dump(cx));
 
@@ -3697,7 +3690,7 @@ mod tests {
     #[gpui::test]
     fn a_move_that_cannot_land_leaves_the_panel_in_place(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, alpha, cx) = two_groups(&log, cx);
+        let (area, alpha, cx) = &mut two_groups(&log, cx);
         let gamma = cx.update(|window, cx| {
             let gamma = TestPanel::logging("Gamma", &log, cx);
             area.update(cx, |area, cx| {
@@ -3705,7 +3698,7 @@ mod tests {
             });
             gamma
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         drain(&log);
         let before = cx.read(|cx| area.read(cx).dump(cx));
         let split = cx.read(|cx| {
@@ -3733,7 +3726,7 @@ mod tests {
     /// be dragged back out.
     #[gpui::test]
     fn a_dock_restored_at_zero_size_gets_the_minimum(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.update(|window, cx| {
             register_test_panels(cx);
             let alpha = TestPanel::new("Alpha", cx);
@@ -3767,7 +3760,7 @@ mod tests {
     #[gpui::test]
     fn a_move_of_an_unowned_panel_is_ignored(cx: &mut TestAppContext) {
         let log = Log::default();
-        let (area, _panels, cx) = one_group(&log, &["Alpha", "Beta"], None, cx);
+        let (area, _panels, cx) = &mut one_group(&log, &["Alpha", "Beta"], None, cx);
         let group = child_node(&area, 0, cx);
         let before = cx.read(|cx| area.read(cx).dump(cx));
 
@@ -3787,7 +3780,7 @@ mod tests {
     #[gpui::test]
     fn a_panel_dropped_across_the_axis_still_takes_half(cx: &mut TestAppContext) {
         let log = Log::default();
-        let (area, panels, cx) = one_group(&log, &["Alpha", "Beta"], None, cx);
+        let (area, panels, cx) = &mut one_group(&log, &["Alpha", "Beta"], None, cx);
         let group = child_node(&area, 0, cx);
         let beta = panel_id_of(&panels[1]);
 
@@ -3805,7 +3798,7 @@ mod tests {
                 );
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         // Dropping across the axis wraps the target in a new split, which
         // becomes the center root's only child — the root itself still holds
@@ -3830,7 +3823,7 @@ mod tests {
     /// shape a real workspace is in by the time anyone drags anything.
     #[gpui::test]
     fn a_panel_dropped_into_a_populated_split_takes_an_even_share(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let panels = cx.update(|window, cx| {
             let alpha = TestPanel::new("Alpha", cx);
             let beta = TestPanel::new("Beta", cx);
@@ -3849,7 +3842,7 @@ mod tests {
             });
             vec![alpha, beta, gamma]
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let right = child_node(&area, 1, cx);
         let gamma = panel_id_of(&panels[2]);
@@ -3867,7 +3860,7 @@ mod tests {
                 );
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let root = cx.read(|cx| {
             area.read(cx)
@@ -3892,7 +3885,7 @@ mod tests {
     #[gpui::test]
     fn a_panel_dropped_beside_a_dock_takes_half(cx: &mut TestAppContext) {
         for placement in [DockPlacement::Bottom, DockPlacement::Left] {
-            let (area, cx) = setup(cx);
+            let (area, cx) = &mut setup(cx);
             let dropped = cx.update(|window, cx| {
                 let resident = TestPanel::new("Resident", cx);
                 let dropped = TestPanel::new("Dropped", cx);
@@ -3912,7 +3905,7 @@ mod tests {
                 });
                 dropped
             });
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
 
             let group = cx.read(|cx| {
                 area.read(cx)
@@ -3936,7 +3929,7 @@ mod tests {
                     );
                 });
             });
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
 
             let split = cx.read(|cx| {
                 let tree = area.read(cx).layout(placement).unwrap();
@@ -3965,7 +3958,7 @@ mod tests {
     /// then settled.
     #[gpui::test]
     fn an_explicit_slot_size_survives_the_first_layout_pass(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.update(|window, cx| {
             let sidebar = TestPanel::new("Sidebar", cx);
             let content = TestPanel::new("Content", cx);
@@ -3979,7 +3972,7 @@ mod tests {
                 );
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let root = cx.read(|cx| {
             area.read(cx)
@@ -4056,7 +4049,7 @@ mod tests {
     /// getting shorter on every tab click in the bottom dock.
     #[gpui::test]
     fn switching_a_tab_leaves_an_untouched_split_where_it_was_drawn(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.update(|window, cx| {
             area.update(cx, |area, cx| {
                 area.set_center(
@@ -4090,7 +4083,7 @@ mod tests {
                 area.set_dock_size(DockPlacement::Bottom, px(200.), window, cx);
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         draw_frames(cx, 3);
         let before = (
             cx.debug_bounds("upper-left").unwrap(),
@@ -4108,7 +4101,7 @@ mod tests {
         cx.update(|window, cx| {
             group.update(cx, |group, cx| group.select_tab(1, window, cx));
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         draw_frames(cx, 3);
         let after = (
             cx.debug_bounds("upper-left").unwrap(),
@@ -4127,7 +4120,7 @@ mod tests {
     /// pixels back on a tab change slides the divider to a third position.
     #[gpui::test]
     fn switching_a_tab_keeps_a_restored_split_at_its_rescaled_share(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.update(|window, cx| {
             area.update(cx, |area, cx| {
                 area.set_center(
@@ -4147,7 +4140,7 @@ mod tests {
                 );
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         draw_frames(cx, 3);
         // The second slot's box tells where the divider is: its left edge is
         // the first slot's width, and the two add up to the container.
@@ -4163,7 +4156,7 @@ mod tests {
         cx.update(|window, cx| {
             group.update(cx, |group, cx| group.select_tab(1, window, cx));
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         draw_frames(cx, 3);
         let after = cx.debug_bounds("second").unwrap();
 
@@ -4185,12 +4178,12 @@ mod tests {
     /// content is *there* before the fixpoint says it is stable.
     #[gpui::test]
     fn the_shipped_fixture_survives_a_load_dump_load_round_trip(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let fixture: DockAreaState =
             serde_json::from_str(include_str!("fixtures/layout.json")).unwrap();
 
         cx.update(|window, cx| area.update(cx, |area, cx| area.load(fixture, window, cx).unwrap()));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let first = cx.read(|cx| area.read(cx).dump(cx));
 
         assert_eq!(first.center.children.len(), 2, "the center's two groups");
@@ -4211,7 +4204,7 @@ mod tests {
         cx.update(|window, cx| {
             area.update(cx, |area, cx| area.load(first.clone(), window, cx).unwrap())
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let second = cx.read(|cx| area.read(cx).dump(cx));
 
         assert_eq!(second, first, "dump == dump(load(dump))");
@@ -4219,7 +4212,7 @@ mod tests {
 
     #[gpui::test]
     fn an_unregistered_panel_survives_a_load_and_save_round_trip(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.update(|_, cx| register_test_panels(cx));
 
         let json = include_str!("fixtures/unregistered_panel.json");
@@ -4239,7 +4232,7 @@ mod tests {
 
     #[gpui::test]
     fn a_dock_carries_its_own_tree_and_survives_a_round_trip(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.update(|window, cx| {
             let alpha = TestPanel::new("Alpha", cx);
             let beta = TestPanel::new("Beta", cx);
@@ -4292,8 +4285,8 @@ mod tests {
     #[gpui::test]
     fn a_panel_moved_between_regions_keeps_its_active_state(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, alpha, cx) = two_groups(&log, cx);
-        cx.run_until_parked();
+        let (area, alpha, cx) = &mut two_groups(&log, cx);
+        cx.run_until_parked_with_frame();
         // Alpha is the displayed tab of its own group, so it has been told
         // `true` exactly once.
         assert!(drain(&log).contains(&("Alpha", PanelSignal::Active(true))));
@@ -4312,8 +4305,8 @@ mod tests {
         // at all: a group reports intents and does nothing itself, so an
         // unsubscribed area is a dock region that silently does nothing.
         let log = log_of();
-        let (area, alpha, cx) = two_groups(&log, cx);
-        cx.run_until_parked();
+        let (area, alpha, cx) = &mut two_groups(&log, cx);
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         let node = child_node(&area, 0, cx);
@@ -4322,7 +4315,7 @@ mod tests {
             let group = area.read(cx).groups.get(&node).unwrap().entity.clone();
             group.update(cx, |group, cx| group.close_panel(alpha_id, cx));
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert!(
             cx.read(|cx| area
@@ -4345,9 +4338,9 @@ mod tests {
         Entity<TabGroup>,
         Entity<TabGroup>,
         PanelId,
-        &mut VisualTestContext,
+        VisualTestContext,
     ) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let alpha = cx.update(|window, cx| {
             let alpha = TestPanel::new("Alpha", cx);
             let left = TestPanel::new("Left", cx);
@@ -4362,7 +4355,7 @@ mod tests {
             });
             alpha
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let center = group_of(&area, 0, cx);
         let left = cx.read(|cx| {
@@ -4370,7 +4363,7 @@ mod tests {
             let node = area.layout(DockPlacement::Left).unwrap().root().id();
             area.groups.get(&node).unwrap().entity.clone()
         });
-        (area, center, left, panel_id_of(&alpha), cx)
+        (area.clone(), center, left, panel_id_of(&alpha), cx.clone())
     }
 
     fn set_center_emptiable(area: &Entity<DockArea>, emptiable: bool, cx: &mut VisualTestContext) {
@@ -4379,7 +4372,7 @@ mod tests {
                 area.set_center_emptiable(emptiable, window, cx)
             })
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
     }
 
     /// Whether the menu's Close and the tab's close button are offered for
@@ -4401,7 +4394,7 @@ mod tests {
 
     #[gpui::test]
     fn an_emptiable_center_closes_its_last_panel(cx: &mut TestAppContext) {
-        let (area, center, left, alpha, cx) = lone_center_and_dock(cx);
+        let (area, center, left, alpha, cx) = &mut lone_center_and_dock(cx);
         let left_panel = cx.read(|cx| {
             left.read(cx)
                 .context(cx)
@@ -4411,14 +4404,14 @@ mod tests {
         });
 
         assert_eq!(
-            close_gates(&center, alpha, cx),
+            close_gates(&center, *alpha, cx),
             (false, false, false),
             "off by default, the center keeps its last panel"
         );
 
         set_center_emptiable(&area, true, cx);
         assert_eq!(
-            close_gates(&center, alpha, cx),
+            close_gates(&center, *alpha, cx),
             (true, true, false),
             "the menu and the tab may close it, but it still cannot be dragged out"
         );
@@ -4428,8 +4421,8 @@ mod tests {
             "a dock's last panel stays"
         );
 
-        cx.update(|_, cx| center.update(cx, |group, cx| group.close_panel(alpha, cx)));
-        cx.run_until_parked();
+        cx.update(|_, cx| center.update(cx, |group, cx| group.close_panel(*alpha, cx)));
+        cx.run_until_parked_with_frame();
         assert!(
             is_center_empty(&area, cx),
             "closing it leaves the center empty"
@@ -4438,14 +4431,14 @@ mod tests {
 
     #[gpui::test]
     fn an_emptiable_center_keeps_a_zoomed_or_switched_off_last_panel(cx: &mut TestAppContext) {
-        let (area, center, _left, alpha, cx) = lone_center_and_dock(cx);
+        let (area, center, _left, alpha, cx) = &mut lone_center_and_dock(cx);
         set_center_emptiable(&area, true, cx);
 
         let node = child_node(&area, 0, cx);
         cx.update(|window, cx| area.update(cx, |area, cx| area.set_zoomed_in(node, window, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(
-            close_gates(&center, alpha, cx),
+            close_gates(&center, *alpha, cx),
             (false, false, false),
             "zoomed, the group is locked"
         );
@@ -4453,7 +4446,7 @@ mod tests {
         cx.update(|window, cx| area.update(cx, |area, cx| area.set_zoomed_out(window, cx)));
         set_center_emptiable(&area, false, cx);
         assert_eq!(
-            close_gates(&center, alpha, cx),
+            close_gates(&center, *alpha, cx),
             (false, false, false),
             "switched off again, the last panel stays"
         );
@@ -4462,8 +4455,8 @@ mod tests {
     #[gpui::test]
     fn replacing_the_center_tells_the_panels_that_left(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, _alpha, cx) = two_groups(&log, cx);
-        cx.run_until_parked();
+        let (area, _alpha, cx) = &mut two_groups(&log, cx);
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         cx.update(|window, cx| {
@@ -4472,7 +4465,7 @@ mod tests {
                 area.set_center(DockLayout::tabs().panel(gamma), window, cx)
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let seen = drain(&log);
         assert!(seen.contains(&("Alpha", PanelSignal::Removed)));
@@ -4482,8 +4475,8 @@ mod tests {
     #[gpui::test]
     fn closing_a_zoomed_panel_clears_the_zoom(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, alpha, cx) = two_groups(&log, cx);
-        cx.run_until_parked();
+        let (area, alpha, cx) = &mut two_groups(&log, cx);
+        cx.run_until_parked_with_frame();
 
         let node = child_node(&area, 0, cx);
         cx.update(|window, cx| area.update(cx, |area, cx| area.set_zoomed_in(node, window, cx)));
@@ -4567,7 +4560,7 @@ mod tests {
         let skin = Rc::new(PlaceholderSkin {
             asked: asked.clone(),
         });
-        let (area, cx) = cx.add_window_view(|window, cx| {
+        let (area, cx) = &mut cx.add_window_view(|window, cx| {
             DockArea::new("test-dock", None, window, cx).with_renderer(skin)
         });
 
@@ -4580,7 +4573,7 @@ mod tests {
         });
         let state = cx.read(|cx| area.read(cx).dump(cx));
         cx.update(|window, cx| area.update(cx, |area, cx| area.load(state, window, cx).unwrap()));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert_eq!(*asked.borrow(), vec!["Ghost".to_string()]);
         assert_eq!(
@@ -4606,7 +4599,7 @@ mod tests {
         // tail-truncating sync leaves the survivors of a non-tail removal
         // wearing their predecessors' widths.
         let log = log_of();
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let alpha = cx.update(|window, cx| {
             let alpha = TestPanel::logging("Alpha", &log, cx);
             let beta = TestPanel::logging("Beta", &log, cx);
@@ -4660,7 +4653,7 @@ mod tests {
     #[gpui::test]
     fn a_panel_moves_between_the_center_and_a_dock(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, alpha, cx) = two_groups(&log, cx);
+        let (area, alpha, cx) = &mut two_groups(&log, cx);
         cx.update(|window, cx| {
             let gamma = TestPanel::logging("Gamma", &log, cx);
             area.update(cx, |area, cx| {
@@ -4672,7 +4665,7 @@ mod tests {
                 );
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         let alpha_id = panel_id_of(&alpha);
@@ -4698,7 +4691,7 @@ mod tests {
                 );
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert!(
             cx.read(|cx| area
@@ -4734,7 +4727,7 @@ mod tests {
     fn an_all_hidden_container_reports_itself_invisible(cx: &mut TestAppContext) {
         // What the old `StackPanel::render` asked of each slot before hiding
         // it. `render_node` feeds this straight to `resizable_panel().visible`.
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let beta = cx.update(|window, cx| {
             let alpha = TestPanel::new("Alpha", cx);
             let beta = TestPanel::new("Beta", cx);
@@ -4774,7 +4767,7 @@ mod tests {
     /// group: dragging the last visible panel away would leave an empty region.
     #[gpui::test]
     fn a_group_beside_only_hidden_ones_keeps_its_last_panel(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.update(|window, cx| {
             let alpha = TestPanel::new("Alpha", cx);
             let beta = TestPanel::new("Beta", cx);
@@ -4799,7 +4792,7 @@ mod tests {
     /// has to free the group beside it.
     #[gpui::test]
     fn showing_a_hidden_sibling_frees_the_last_panel_beside_it(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let beta = cx.update(|window, cx| {
             let alpha = TestPanel::new("Alpha", cx);
             let beta = TestPanel::new("Beta", cx);
@@ -4815,13 +4808,13 @@ mod tests {
             });
             beta
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let node = child_node(&area, 0, cx);
         let group = cx.read(|cx| area.read(cx).groups[&node].entity.clone());
         assert!(!cx.update(|_, cx| group.read(cx).context(cx).is_draggable()));
 
         cx.update(|_, cx| beta.update(cx, |beta, cx| beta.set_visible(true, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert!(
             cx.update(|_, cx| group.read(cx).context(cx).is_draggable()),
@@ -4868,9 +4861,9 @@ mod tests {
             });
             beta
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.update(|_, cx| beta.update(cx, |beta, cx| beta.set_visible(false, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let root = cx.read(|cx| {
             area.read(cx)
@@ -4883,7 +4876,7 @@ mod tests {
         cx.update(|window, cx| {
             state.update(cx, |state, cx| state.resize_panel(0, px(100.), window, cx))
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         (beta, root)
     }
 
@@ -4909,13 +4902,13 @@ mod tests {
         cx: &mut VisualTestContext,
     ) -> Vec<Pixels> {
         cx.update(|_, cx| beta.update(cx, |beta, cx| beta.set_visible(true, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         cx.read(|cx| area.read(cx).splits[&node].entity.read(cx).sizes().clone())
     }
 
     #[gpui::test]
     fn a_drag_while_a_slot_is_hidden_records_the_layout_it_returns_to(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let (beta, root) = three_slots_with_the_middle_hidden_and_resized(&area, cx);
 
         let tree = tree_sizes(&area, root, cx);
@@ -4925,7 +4918,7 @@ mod tests {
 
     #[gpui::test]
     fn adopting_while_a_slot_is_hidden_records_the_layout_it_returns_to(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let (beta, root) = three_slots_with_the_middle_hidden_and_resized(&area, cx);
         // Discard what the drag wrote back, so only adoption fills the tree.
         cx.update(|_, cx| {
@@ -4943,8 +4936,8 @@ mod tests {
     #[gpui::test]
     fn a_locked_area_seals_its_groups(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, _alpha, cx) = two_groups(&log, cx);
-        cx.run_until_parked();
+        let (area, _alpha, cx) = &mut two_groups(&log, cx);
+        cx.run_until_parked_with_frame();
 
         let node = child_node(&area, 0, cx);
         let group = cx.read(|cx| area.read(cx).groups.get(&node).unwrap().entity.clone());
@@ -4970,7 +4963,7 @@ mod tests {
     /// failed.
     #[gpui::test]
     fn empty_center_round_trips_as_a_stack(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let center = cx.read(|cx| area.read(cx).dump(cx).center);
 
         assert_eq!(center.panel_name, "StackPanel");
@@ -4983,7 +4976,7 @@ mod tests {
 
     #[gpui::test]
     fn fresh_center_is_empty(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
 
         assert!(
             is_center_empty(&area, cx),
@@ -4994,8 +4987,8 @@ mod tests {
     #[gpui::test]
     fn center_holding_a_tab_group_is_not_empty(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, _panels, cx) = one_group(&log, &["A", "B"], None, cx);
-        cx.run_until_parked();
+        let (area, _panels, cx) = &mut one_group(&log, &["A", "B"], None, cx);
+        cx.run_until_parked_with_frame();
 
         assert!(!is_center_empty(&area, cx));
     }
@@ -5006,22 +4999,22 @@ mod tests {
     #[gpui::test]
     fn center_is_empty_again_once_every_panel_is_removed(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, panels, cx) = one_group(&log, &["A", "B"], None, cx);
-        cx.run_until_parked();
+        let (area, panels, cx) = &mut one_group(&log, &["A", "B"], None, cx);
+        cx.run_until_parked_with_frame();
 
         for panel in panels {
             cx.update(|window, cx| {
                 area.update(cx, |area, cx| area.remove_panel(panel.clone(), window, cx))
             });
         }
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert!(is_center_empty(&area, cx));
     }
 
     #[gpui::test]
     fn center_is_not_empty_after_adding_to_a_tab_group(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         assert!(is_center_empty(&area, cx));
 
         cx.update(|window, cx| {
@@ -5030,7 +5023,7 @@ mod tests {
                 area.add_panel(alpha, DockPlacement::Center, None, window, cx)
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert!(!is_center_empty(&area, cx));
     }
@@ -5040,7 +5033,7 @@ mod tests {
     /// given, keyed by the id that handle reports.
     #[gpui::test]
     fn add_panel_view_registers_the_handle_it_was_given(cx: &mut TestAppContext) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
 
         let view = cx.update(|window, cx| {
             let view: Arc<dyn PanelView> = Arc::new(TestPanel::new("Alpha", cx));
@@ -5049,7 +5042,7 @@ mod tests {
             });
             view
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let id = cx.read(|cx| view.panel_id(cx));
         assert!(
@@ -5067,16 +5060,16 @@ mod tests {
     #[gpui::test]
     fn center_holding_only_hidden_panels_is_empty(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, panels, cx) = one_group(&log, &["A", "B"], None, cx);
-        cx.run_until_parked();
+        let (area, panels, cx) = &mut one_group(&log, &["A", "B"], None, cx);
+        cx.run_until_parked_with_frame();
         assert!(!is_center_empty(&area, cx));
 
         cx.update(|_, cx| {
-            for panel in &panels {
+            for panel in panels {
                 panel.update(cx, |panel, cx| panel.set_visible(false, cx));
             }
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert_eq!(
             cx.read(|cx| area
@@ -5094,8 +5087,8 @@ mod tests {
     #[gpui::test]
     fn single_panel_group_receives_initial_active(cx: &mut TestAppContext) {
         let log = log_of();
-        let (_area, _panels, cx) = one_group(&log, &["A"], None, cx);
-        cx.run_until_parked();
+        let (_area, _panels, cx) = &mut one_group(&log, &["A"], None, cx);
+        cx.run_until_parked_with_frame();
 
         assert_eq!(drain_active(&log), [("A", true)]);
     }
@@ -5103,8 +5096,8 @@ mod tests {
     #[gpui::test]
     fn multi_tab_construction_notifies_only_displayed_panel(cx: &mut TestAppContext) {
         let log = log_of();
-        let (_area, _panels, cx) = one_group(&log, &["A", "B", "C"], None, cx);
-        cx.run_until_parked();
+        let (_area, _panels, cx) = &mut one_group(&log, &["A", "B", "C"], None, cx);
+        cx.run_until_parked_with_frame();
 
         // No false-then-true flip on A, no duplicate true, B/C silent.
         assert_eq!(drain_active(&log), [("A", true)]);
@@ -5113,8 +5106,8 @@ mod tests {
     #[gpui::test]
     fn active_index_restore_notifies_that_panel_only(cx: &mut TestAppContext) {
         let log = log_of();
-        let (_area, _panels, cx) = one_group(&log, &["A", "B", "C"], Some(2), cx);
-        cx.run_until_parked();
+        let (_area, _panels, cx) = &mut one_group(&log, &["A", "B", "C"], Some(2), cx);
+        cx.run_until_parked_with_frame();
 
         assert_eq!(drain_active(&log), [("C", true)]);
     }
@@ -5122,13 +5115,13 @@ mod tests {
     #[gpui::test]
     fn switching_tabs_sends_false_then_true(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, _panels, cx) = one_group(&log, &["A", "B"], None, cx);
-        cx.run_until_parked();
+        let (area, _panels, cx) = &mut one_group(&log, &["A", "B"], None, cx);
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         let group = group_of(&area, 0, cx);
         cx.update(|window, cx| group.update(cx, |group, cx| group.select_tab(1, window, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert_eq!(drain_active(&log), [("A", false), ("B", true)]);
     }
@@ -5136,13 +5129,13 @@ mod tests {
     #[gpui::test]
     fn select_panel_displays_that_tab_where_it_sits(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, panels, cx) = one_group(&log, &["A", "B", "C"], None, cx);
-        cx.run_until_parked();
+        let (area, panels, cx) = &mut one_group(&log, &["A", "B", "C"], None, cx);
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         let b = panel_id_of(&panels[1]);
         cx.update(|window, cx| area.update(cx, |area, cx| area.select_panel(b, window, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert_eq!(drain_active(&log), [("A", false), ("B", true)]);
         let (order, active_ix) = cx.read(|cx| {
@@ -5164,8 +5157,8 @@ mod tests {
     #[gpui::test]
     fn select_panel_is_silent_for_the_displayed_or_an_unknown_panel(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, panels, cx) = one_group(&log, &["A", "B"], None, cx);
-        cx.run_until_parked();
+        let (area, panels, cx) = &mut one_group(&log, &["A", "B"], None, cx);
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         let a = panel_id_of(&panels[0]);
@@ -5176,7 +5169,7 @@ mod tests {
                 area.select_panel(stranger, window, cx);
             })
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert_eq!(drain_active(&log), []);
     }
@@ -5184,13 +5177,13 @@ mod tests {
     #[gpui::test]
     fn reselecting_active_tab_stays_silent(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, _panels, cx) = one_group(&log, &["A", "B"], None, cx);
-        cx.run_until_parked();
+        let (area, _panels, cx) = &mut one_group(&log, &["A", "B"], None, cx);
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         let group = group_of(&area, 0, cx);
         cx.update(|window, cx| group.update(cx, |group, cx| group.select_tab(0, window, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert_eq!(drain_active(&log), []);
     }
@@ -5200,7 +5193,7 @@ mod tests {
     #[gpui::test]
     fn switching_tabs_leaves_every_other_group_alone(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let a = cx.update(|window, cx| {
             let a = TestPanel::logging("A", &log, cx);
             let b = TestPanel::logging("B", &log, cx);
@@ -5223,7 +5216,7 @@ mod tests {
             });
             a
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         let group = group_of(&area, 0, cx);
@@ -5275,7 +5268,7 @@ mod tests {
         };
 
         cx.update(|window, cx| group.update(cx, |group, cx| group.select_tab(1, window, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert_eq!(drain_active(&log), [("A", false), ("B", true)]);
         assert_eq!(active_ix(cx), 1);
@@ -5284,7 +5277,7 @@ mod tests {
 
         let a = panel_id_of(&a);
         cx.update(|window, cx| area.update(cx, |area, cx| area.select_panel(a, window, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert_eq!(drain_active(&log), [("B", false), ("A", true)]);
         assert_eq!(active_ix(cx), 0);
@@ -5302,7 +5295,7 @@ mod tests {
     #[gpui::test]
     fn inserting_at_active_ix_swaps_notifications(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let c = cx.update(|window, cx| {
             let a = TestPanel::logging("A", &log, cx);
             let b = TestPanel::logging("B", &log, cx);
@@ -5319,7 +5312,7 @@ mod tests {
             });
             c
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         let destination = child_node(&area, 0, cx);
@@ -5339,10 +5332,10 @@ mod tests {
     #[gpui::test]
     fn removing_before_active_keeps_displayed_panel(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, panels, cx) = one_group(&log, &["A", "B", "C"], None, cx);
+        let (area, panels, cx) = &mut one_group(&log, &["A", "B", "C"], None, cx);
         let group = group_of(&area, 0, cx);
         cx.update(|window, cx| group.update(cx, |group, cx| group.select_tab(1, window, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         cx.update(|window, cx| {
@@ -5350,7 +5343,7 @@ mod tests {
                 area.remove_panel(panels[0].clone(), window, cx)
             })
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert_eq!(drain_active(&log), []);
         assert_eq!(cx.read(|cx| group.read(cx).active_ix()), 0);
@@ -5366,7 +5359,7 @@ mod tests {
     #[gpui::test]
     fn collapse_and_expand_notify_active_panel(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         cx.update(|window, cx| {
             let a = TestPanel::logging("A", &log, cx);
             let b = TestPanel::logging("B", &log, cx);
@@ -5379,7 +5372,7 @@ mod tests {
                 );
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         cx.update(|window, cx| {
@@ -5387,7 +5380,7 @@ mod tests {
                 area.toggle_dock(DockPlacement::Left, window, cx)
             })
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(drain_active(&log), [("A", false)]);
 
         cx.update(|window, cx| {
@@ -5395,14 +5388,14 @@ mod tests {
                 area.toggle_dock(DockPlacement::Left, window, cx)
             })
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(drain_active(&log), [("A", true)]);
     }
 
     #[gpui::test]
     fn background_add_is_silent_but_first_panel_is_not(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let d = cx.update(|window, cx| {
             let a = TestPanel::logging("A", &log, cx);
             let b = TestPanel::logging("B", &log, cx);
@@ -5419,7 +5412,7 @@ mod tests {
             });
             d
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         // D is a background tab in its own group and arrives as a background
@@ -5436,14 +5429,14 @@ mod tests {
                 area.add_panel(e, DockPlacement::Left, None, window, cx)
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(drain_active(&log), [("E", true)]);
     }
 
     #[gpui::test]
     fn drag_active_panel_to_other_group_stays_silent_for_it(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let a = cx.update(|window, cx| {
             let a = TestPanel::logging("A", &log, cx);
             let b = TestPanel::logging("B", &log, cx);
@@ -5459,7 +5452,7 @@ mod tests {
             });
             a
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         // A was already told `true`; becoming the target's displayed tab must
@@ -5481,7 +5474,7 @@ mod tests {
     #[gpui::test]
     fn drag_active_panel_to_background_slot_deactivates_it(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let a = cx.update(|window, cx| {
             let a = TestPanel::logging("A", &log, cx);
             let c = TestPanel::logging("C", &log, cx);
@@ -5497,7 +5490,7 @@ mod tests {
             });
             a
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         // A was told `true` and becomes a background tab, so it gets one
@@ -5545,9 +5538,7 @@ mod tests {
     type DrawLog = Rc<RefCell<Vec<NodeId>>>;
 
     /// [`setup`], with a skin that records the tab bars drawn.
-    fn setup_recording(
-        cx: &mut TestAppContext,
-    ) -> (Entity<DockArea>, DrawLog, &mut VisualTestContext) {
+    fn setup_recording(cx: &mut TestAppContext) -> (Entity<DockArea>, DrawLog, VisualTestContext) {
         cx.update(|cx| {
             let _ = crate::Theme::global_mut(cx);
         });
@@ -5579,7 +5570,7 @@ mod tests {
     #[gpui::test]
     fn a_zoomed_group_is_drawn_whole_rather_than_as_its_bare_panel(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, tab_bars, cx) = setup_recording(cx);
+        let (area, tab_bars, cx) = &mut setup_recording(cx);
         cx.update(|window, cx| {
             let alpha = TestPanel::logging("Alpha", &log, cx);
             let beta = TestPanel::logging("Beta", &log, cx);
@@ -5593,7 +5584,7 @@ mod tests {
                 );
             });
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         let zoomed = child_node(&area, 0, cx);
         let other = child_node(&area, 1, cx);
@@ -5605,7 +5596,7 @@ mod tests {
         tab_bars.borrow_mut().clear();
         let group = group_of(&area, 0, cx);
         cx.update(|window, cx| group.update(cx, |group, cx| group.toggle_zoom(window, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert!(
             tab_bars.borrow().contains(&zoomed),
@@ -5626,14 +5617,14 @@ mod tests {
     #[gpui::test]
     fn clearing_the_zoom_from_outside_puts_the_groups_own_flag_back(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, _alpha, cx) = two_groups(&log, cx);
-        cx.run_until_parked();
+        let (area, _alpha, cx) = &mut two_groups(&log, cx);
+        cx.run_until_parked_with_frame();
         drain(&log);
 
         let node = child_node(&area, 0, cx);
         let group = group_of(&area, 0, cx);
         cx.update(|window, cx| group.update(cx, |group, cx| group.toggle_zoom(window, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(cx.read(|cx| area.read(cx).zoomed_group()), Some(node));
         assert!(cx.read(|cx| group.read(cx).is_zoomed()));
         assert_eq!(
@@ -5642,7 +5633,7 @@ mod tests {
         );
 
         cx.update(|window, cx| area.update(cx, |area, cx| area.set_zoomed_out(window, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert!(!cx.read(|cx| area.read(cx).is_zoomed()));
         assert!(
@@ -5665,14 +5656,14 @@ mod tests {
     #[gpui::test]
     fn a_group_that_refuses_to_zoom_leaves_the_area_unzoomed(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, alpha, cx) = two_groups(&log, cx);
-        cx.run_until_parked();
+        let (area, alpha, cx) = &mut two_groups(&log, cx);
+        cx.run_until_parked_with_frame();
         cx.update(|_, cx| alpha.update(cx, |panel, cx| panel.set_zoomable(false, cx)));
 
         let node = child_node(&area, 0, cx);
         let group = group_of(&area, 0, cx);
         cx.update(|window, cx| area.update(cx, |area, cx| area.set_zoomed_in(node, window, cx)));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert!(!cx.read(|cx| group.read(cx).is_zoomed()));
         assert!(
@@ -5690,9 +5681,9 @@ mod tests {
         Entity<DockArea>,
         Entity<TestPanel>,
         Entity<TestPanel>,
-        &mut VisualTestContext,
+        VisualTestContext,
     ) {
-        let (area, cx) = setup(cx);
+        let (area, cx) = &mut setup(cx);
         let (center, docked) = cx.update(|window, cx| {
             let center = TestPanel::new("Center", cx);
             let docked = TestPanel::new("Docked", cx);
@@ -5718,12 +5709,12 @@ mod tests {
                     .contains_focused(window, cx)
             );
         });
-        (area, center, docked, cx)
+        (area.clone(), center, docked, cx.clone())
     }
 
     #[gpui::test]
     fn closing_a_dock_hands_its_focus_to_the_center(cx: &mut TestAppContext) {
-        let (area, center, _, cx) = focus_in_dock(DockPlacement::Left, cx);
+        let (area, center, _, cx) = &mut focus_in_dock(DockPlacement::Left, cx);
 
         cx.update(|window, cx| {
             area.update(cx, |area, cx| {
@@ -5743,7 +5734,7 @@ mod tests {
 
     #[gpui::test]
     fn removing_a_dock_hands_its_focus_to_the_center(cx: &mut TestAppContext) {
-        let (area, center, _, cx) = focus_in_dock(DockPlacement::Right, cx);
+        let (area, center, _, cx) = &mut focus_in_dock(DockPlacement::Right, cx);
 
         cx.update(|window, cx| {
             area.update(cx, |area, cx| {
@@ -5759,7 +5750,7 @@ mod tests {
 
     #[gpui::test]
     fn dragging_a_dock_shut_hands_its_focus_to_the_center(cx: &mut TestAppContext) {
-        let (area, center, _, cx) = focus_in_dock(DockPlacement::Bottom, cx);
+        let (area, center, _, cx) = &mut focus_in_dock(DockPlacement::Bottom, cx);
 
         cx.update(|window, cx| {
             area.update(cx, |area, cx| {
@@ -5784,7 +5775,7 @@ mod tests {
     #[gpui::test]
     fn zooming_a_group_pulls_focus_out_of_the_groups_it_hides(cx: &mut TestAppContext) {
         let log = log_of();
-        let (area, alpha, cx) = two_groups(&log, cx);
+        let (area, alpha, cx) = &mut two_groups(&log, cx);
         let beta = group_of(&area, 1, cx);
         draw_frames(cx, 1);
         cx.update(|window, cx| {

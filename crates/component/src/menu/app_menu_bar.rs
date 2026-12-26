@@ -341,7 +341,7 @@ mod tests {
 
     #[gpui::test]
     fn preserves_action_context_while_switching_menus(cx: &mut TestAppContext) {
-        let (root, cx) = cx.add_window_view(|window, cx| {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| {
             let first_focus = cx.focus_handle();
             let second_focus = cx.focus_handle();
             first_focus.focus(window, cx);

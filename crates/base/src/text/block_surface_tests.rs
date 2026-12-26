@@ -154,21 +154,20 @@ fn settle(cx: &mut VisualTestContext) {
     cx.update(|window, cx| window.draw(cx).clear(cx));
 }
 
-fn window<'a>(
+fn window(
     source: &str,
     extensions: MarkdownExtensions,
     scrollable: bool,
-    cx: &'a mut TestAppContext,
-) -> (Entity<Root>, &'a mut VisualTestContext) {
+    cx: &mut TestAppContext,
+) -> (Entity<Root>, VisualTestContext) {
     cx.update(crate::init);
-    let (root, cx) = cx.add_window_view(|_, cx| Root {
+    let (root, mut cx) = cx.add_window_view(|_, cx| Root {
         view: cx.new(|cx| TextViewState::markdown(source, cx)),
         extensions,
         width: px(500.),
         scrollable,
     });
-    let cx: &mut VisualTestContext = cx;
-    settle(cx);
+    settle(&mut cx);
     (root, cx)
 }
 
@@ -187,7 +186,7 @@ fn a_new_container_needs_no_new_parse(cx: &mut TestAppContext) {
                 div()
             })
     };
-    let (root, cx) = window("> [!summary]\n> one", counted(renders.clone()), false, cx);
+    let (root, cx) = &mut window("> [!summary]\n> one", counted(renders.clone()), false, cx);
     let view = view(&root, cx);
     let document = view.read_with(cx, |state, _| state.parsed_content.document.blocks.clone());
     let before = renders.load(Ordering::Relaxed);

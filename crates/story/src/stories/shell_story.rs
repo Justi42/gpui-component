@@ -2005,7 +2005,7 @@ mod tests {
         // sufficient for snapshots, but intentionally does not install mouse
         // hitboxes; this path proves the actual GPUI event dispatch instead.
         let motion_root = motion.clone();
-        let (_, context) = cx.add_window_view(move |_, _| ScriptRoot { view: motion_root });
+        let (_, context) = &mut cx.add_window_view(move |_, _| ScriptRoot { view: motion_root });
         context.update(|window, cx| window.draw(cx).clear(cx));
 
         assert!(description(context, &motion).contains("Native motion"));
@@ -2054,7 +2054,7 @@ mod tests {
         });
 
         let motion_root = motion.clone();
-        let (_, context) = cx.add_window_view(move |_, _| ScriptRoot { view: motion_root });
+        let (_, context) = &mut cx.add_window_view(move |_, _| ScriptRoot { view: motion_root });
         context.update(|window, cx| window.draw(cx).clear(cx));
         assert!(description(context, &motion).contains("Transition ✓"));
         assert!(description(context, &motion).contains("Run motion"));

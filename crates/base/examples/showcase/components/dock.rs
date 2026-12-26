@@ -512,7 +512,8 @@ mod tests {
     #[gpui::test]
     fn dock_showcase_reports_each_finished_resize(cx: &mut TestAppContext) {
         cx.update(gpui_base::init);
-        let (view, cx) = cx.add_window_view(|window, cx| BaseShowcase::new("dock", window, cx));
+        let (view, cx) =
+            &mut cx.add_window_view(|window, cx| BaseShowcase::new("dock", window, cx));
         let cx: &mut VisualTestContext = cx;
         cx.run_until_parked();
 

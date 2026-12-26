@@ -1544,7 +1544,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         cx.update(crate::init);
-        let (harness, cx) = cx.add_window_view(|window, cx| ReentrantCallbackHarness {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| ReentrantCallbackHarness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             events: Vec::new(),
         });
@@ -1568,7 +1568,7 @@ mod tests {
     #[gpui::test]
     fn actionless_confirm_callback_runs_after_the_state_lease(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (harness, cx) = cx.add_window_view(|window, cx| ReentrantCallbackHarness {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| ReentrantCallbackHarness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             events: Vec::new(),
         });
@@ -1622,7 +1622,7 @@ mod tests {
                 action_state_owner.borrow_mut().take();
             });
         });
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         cx.update(|window, cx| {
             let confirm_events = events.clone();
             let state = cx.new(|cx| {
@@ -1665,7 +1665,7 @@ mod tests {
             ]);
         });
         let events = Rc::new(RefCell::new(Vec::new()));
-        let (harness, cx) = cx.add_window_view(|window, cx| CommandActionsHarness {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| CommandActionsHarness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             events: events.clone(),
         });
@@ -1700,21 +1700,18 @@ mod tests {
                 }),
             )
         });
-        cx.draw(
-            point(px(0.), px(0.)),
-            AvailableSpace::min_size(),
-            move |_, _| action_probe.into_any_element(),
-        );
-        cx.draw(
-            point(px(0.), px(0.)),
-            AvailableSpace::min_size(),
-            move |_, _| plain_probe.into_any_element(),
-        );
-        cx.draw(
-            point(px(0.), px(0.)),
-            AvailableSpace::min_size(),
-            move |_, _| global_probe.into_any_element(),
-        );
+        // Away from the pointer at the origin, which would hover and select them.
+        let probe_origin = point(px(100.), px(100.));
+        cx.draw(probe_origin, AvailableSpace::min_size(), move |_, _| {
+            action_probe.into_any_element()
+        });
+        cx.draw(probe_origin, AvailableSpace::min_size(), move |_, _| {
+            plain_probe.into_any_element()
+        });
+        cx.draw(probe_origin, AvailableSpace::min_size(), move |_, _| {
+            global_probe.into_any_element()
+        });
+        cx.update(crate::test_redraw);
         let action_width = action_width.get().unwrap();
         let plain_width = plain_width.get().unwrap();
         let global_width = global_width.get().unwrap();
@@ -1799,7 +1796,7 @@ mod tests {
     #[gpui::test]
     fn command_owns_entries_and_lazy_item_content(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (harness, cx) = cx.add_window_view(|window, cx| CommandOwnedEntriesHarness {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| CommandOwnedEntriesHarness {
             state: cx.new(|cx| CommandState::new(window, cx)),
         });
 
@@ -1905,7 +1902,7 @@ mod tests {
     #[gpui::test]
     fn query_hides_the_groups_that_have_no_match(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
 
         cx.update(|window, cx| {
             let state = cx.new(|cx| command_state(window, cx, suggestion_entries()));
@@ -1953,7 +1950,7 @@ mod tests {
     #[gpui::test]
     fn rows_highlight_the_query_the_palette_filtered_by(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
 
         cx.update(|window, cx| {
             let plain = cx.new(|cx| command_state(window, cx, suggestion_entries()));
@@ -2009,7 +2006,7 @@ mod tests {
     #[gpui::test]
     fn reinstalling_an_unchanged_model_keeps_the_measured_rows(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
 
         cx.update(|window, cx| {
             let state = cx.new(|cx| command_state(window, cx, suggestion_entries()));
@@ -2082,7 +2079,7 @@ mod tests {
     #[gpui::test]
     fn a_query_that_matches_nothing_leaves_no_rows(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
 
         cx.update(|window, cx| {
             let state = cx.new(|cx| command_state(window, cx, suggestion_entries()));
@@ -2101,7 +2098,7 @@ mod tests {
     #[gpui::test]
     fn filterable_off_keeps_every_item_and_resets_the_highlight(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
 
         cx.update(|window, cx| {
             let state = cx.new(|cx| {
@@ -2134,7 +2131,7 @@ mod tests {
     #[gpui::test]
     fn keywords_match_when_the_label_does_not(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
 
         cx.update(|window, cx| {
             let state = cx.new(|cx| {
@@ -2159,7 +2156,7 @@ mod tests {
     #[gpui::test]
     fn non_searchable_command_keeps_every_item(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         cx.update(|window, cx| {
             let state = cx.new(|cx| {
                 command_state_with_options(
@@ -2184,7 +2181,7 @@ mod tests {
         cx.update(crate::init);
         let confirmed = Rc::new(RefCell::new(None));
         let confirmed_for_render = confirmed.clone();
-        let (harness, cx) = cx.add_window_view(move |window, cx| Harness {
+        let (harness, cx) = &mut cx.add_window_view(move |window, cx| Harness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             command: Rc::new(move |state| {
                 let confirmed = confirmed_for_render.clone();
@@ -2216,7 +2213,7 @@ mod tests {
         cx.update(crate::init);
         let confirmed = Rc::new(RefCell::new(None));
         let confirmed_for_render = confirmed.clone();
-        let (harness, cx) = cx.add_window_view(move |window, cx| Harness {
+        let (harness, cx) = &mut cx.add_window_view(move |window, cx| Harness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             command: Rc::new(move |state| {
                 let confirmed = confirmed_for_render.clone();
@@ -2252,7 +2249,7 @@ mod tests {
         cx.update(crate::init);
         let confirmed = Rc::new(RefCell::new(None));
         let confirmed_for_render = confirmed.clone();
-        let (harness, cx) = cx.add_window_view(move |window, cx| Harness {
+        let (harness, cx) = &mut cx.add_window_view(move |window, cx| Harness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             command: Rc::new(move |state| {
                 let confirmed = confirmed_for_render.clone();
@@ -2287,7 +2284,7 @@ mod tests {
         cx.update(crate::init);
         let confirmed = Rc::new(RefCell::new(None));
         let confirmed_for_render = confirmed.clone();
-        let (harness, cx) = cx.add_window_view(move |window, cx| Harness {
+        let (harness, cx) = &mut cx.add_window_view(move |window, cx| Harness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             command: Rc::new(move |state| {
                 let confirmed = confirmed_for_render.clone();
@@ -2319,7 +2316,7 @@ mod tests {
         let cancelled_for_render = cancelled.clone();
         let query_calls = Rc::new(Cell::new(0));
         let query_calls_for_render = query_calls.clone();
-        let (harness, cx) = cx.add_window_view(move |window, cx| Harness {
+        let (harness, cx) = &mut cx.add_window_view(move |window, cx| Harness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             command: Rc::new(move |state| {
                 let cancelled = cancelled_for_render.clone();
@@ -2354,7 +2351,7 @@ mod tests {
     #[gpui::test]
     fn moving_the_highlight_skips_disabled_items_and_wraps(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
 
         cx.update(|window, cx| {
             let state = cx.new(|cx| command_state(window, cx, suggestion_entries()));
@@ -2386,7 +2383,7 @@ mod tests {
     #[gpui::test]
     fn owner_can_set_and_clear_selection_by_original_index_path(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
 
         cx.update(|window, cx| {
             let initially_empty = cx.new(|cx| CommandState::new(window, cx));
@@ -2431,7 +2428,7 @@ mod tests {
     #[gpui::test]
     fn confirming_a_disabled_item_does_nothing(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
 
         cx.update(|window, cx| {
             let state = cx.new(|cx| {
@@ -2460,7 +2457,7 @@ mod tests {
     #[gpui::test]
     fn a_checked_item_uses_an_xsmall_trailing_check_icon(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         let unchecked_width = Rc::new(Cell::new(None));
         let checked_width = Rc::new(Cell::new(None));
         let (unchecked, checked) = cx.update(|window, cx| {
@@ -2556,7 +2553,7 @@ mod tests {
         let header_matched_count = Rc::new(Cell::new(None));
         let footer_matched_count = Rc::new(Cell::new(None));
 
-        let (harness, cx) = cx.add_window_view(|window, cx| HeaderFooterHarness {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| HeaderFooterHarness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             header_calls,
             footer_calls,
@@ -2590,7 +2587,7 @@ mod tests {
         let empty_matched_count = Rc::new(Cell::new(None));
         let calls = empty_calls.clone();
         let matched_count = empty_matched_count.clone();
-        let (_harness, cx) = cx.add_window_view(move |window, cx| Harness {
+        let (_harness, cx) = &mut cx.add_window_view(move |window, cx| Harness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             command: Rc::new(move |state| {
                 let calls = calls.clone();
@@ -2652,7 +2649,7 @@ mod tests {
     #[gpui::test]
     fn first_enabled_selection_resets_scroll_to_its_late_row(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (harness, cx) = cx.add_window_view(|window, cx| Harness {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| Harness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             command: Rc::new(|state| {
                 command_with_entries(state, entries_with_late_first_enabled_item())
@@ -2761,7 +2758,7 @@ mod tests {
     fn wrapping_rows_remeasure_for_the_list_content_width(cx: &mut TestAppContext) {
         cx.update(crate::init);
 
-        let (harness, cx) = cx.add_window_view(|window, cx| WrappingHarness {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| WrappingHarness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             width: px(360.),
             no_wrap: false,
@@ -2796,7 +2793,7 @@ mod tests {
     fn wrapping_rows_remeasure_when_rem_size_changes(cx: &mut TestAppContext) {
         cx.update(crate::init);
 
-        let (harness, cx) = cx.add_window_view(|window, cx| {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| {
             window.set_rem_size(px(20.));
             WrappingHarness {
                 state: cx.new(|cx| CommandState::new(window, cx)),
@@ -2829,7 +2826,7 @@ mod tests {
     fn wrapping_rows_remeasure_when_inherited_typography_changes(cx: &mut TestAppContext) {
         cx.update(crate::init);
 
-        let (harness, cx) = cx.add_window_view(|window, cx| WrappingHarness {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| WrappingHarness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             width: px(160.),
             no_wrap: false,
@@ -2861,7 +2858,7 @@ mod tests {
     fn outer_command_padding_does_not_inflate_measured_row_heights(cx: &mut TestAppContext) {
         cx.update(crate::init);
 
-        let (harness, cx) = cx.add_window_view(|window, cx| PaddedHarness {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| PaddedHarness {
             state: cx.new(|cx| CommandState::new(window, cx)),
         });
 
@@ -2878,7 +2875,7 @@ mod tests {
     fn custom_rows_keep_independent_heights(cx: &mut TestAppContext) {
         cx.update(crate::init);
 
-        let (harness, cx) = cx.add_window_view(|window, cx| Harness {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| Harness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             command: Rc::new(|state| {
                 Command::new(state)
@@ -2919,7 +2916,7 @@ mod tests {
         cx.update(crate::init);
         let reversed = Rc::new(Cell::new(false));
         let reversed_for_render = reversed.clone();
-        let (harness, cx) = cx.add_window_view(|window, cx| Harness {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| Harness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             command: Rc::new(move |state| {
                 if reversed_for_render.get() {
@@ -2986,7 +2983,7 @@ mod tests {
         cx.update(crate::init);
         let renders = Rc::new(Cell::new(0));
         let count = renders.clone();
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         let state = cx.update(|window, cx| {
             cx.new(|cx| {
                 command_state(
@@ -3028,7 +3025,7 @@ mod tests {
     fn moving_past_the_visible_rows_scrolls_the_list(cx: &mut TestAppContext) {
         cx.update(crate::init);
 
-        let (harness, cx) = cx.add_window_view(|window, cx| Harness {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| Harness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             command: Rc::new(|state| {
                 Command::new(state)
@@ -3070,7 +3067,7 @@ mod tests {
     fn a_reinstalled_model_does_not_scroll_a_preserved_selection(cx: &mut TestAppContext) {
         cx.update(crate::init);
 
-        let (harness, cx) = cx.add_window_view(|window, cx| Harness {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| Harness {
             state: cx.new(|cx| CommandState::new(window, cx)),
             command: Rc::new(|state| {
                 Command::new(state)
@@ -3124,7 +3121,7 @@ mod tests {
             crate::init(cx);
             cx.bind_keys([KeyBinding::new("ctrl-o", OpenTestItem, None)]);
         });
-        let (harness, cx) = cx.add_window_view(|window, cx| ItemRowDirectionHarness {
+        let (harness, cx) = &mut cx.add_window_view(|window, cx| ItemRowDirectionHarness {
             state: cx.new(|cx| CommandState::new(window, cx)),
         });
         let state = cx.update(|_, cx| harness.read(cx).state.clone());
@@ -3192,7 +3189,7 @@ mod tests {
     fn off_screen_custom_rows_are_not_measured_until_scrolled_into_view(cx: &mut TestAppContext) {
         cx.update(crate::init);
         let off_screen_calls = Rc::new(Cell::new(0));
-        let (harness, cx) = cx.add_window_view({
+        let (harness, cx) = &mut cx.add_window_view({
             let off_screen_calls = off_screen_calls.clone();
             move |window, cx| LazyMeasureHarness {
                 state: cx.new(|cx| CommandState::new(window, cx)),
@@ -3253,7 +3250,7 @@ mod tests {
     ) {
         cx.update(crate::init);
         let off_screen_calls = Rc::new(Cell::new(0));
-        let (harness, cx) = cx.add_window_view({
+        let (harness, cx) = &mut cx.add_window_view({
             let off_screen_calls = off_screen_calls.clone();
             move |window, cx| LazyMeasureHarness {
                 state: cx.new(|cx| CommandState::new(window, cx)),

@@ -1111,7 +1111,7 @@ mod tests {
     fn assert_contextual_navigation_keys(cx: &mut gpui::TestAppContext, axis: Axis) {
         cx.update(crate::init);
         let state = cx.update(|cx| cx.new(|_| CarouselState::new(3).with_axis(axis)));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             move |_, _| KeyboardHarness { state }
         });
@@ -1191,7 +1191,7 @@ mod tests {
         cx.update(crate::init);
         let state = cx.update(|cx| cx.new(|_| CarouselState::new(3)));
         let outer_actions = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             let outer_actions = outer_actions.clone();
             move |_, _| PropagationHarness {
@@ -1225,7 +1225,7 @@ mod tests {
         cx.update(crate::init);
         for axis in [Axis::Horizontal, Axis::Vertical] {
             let state = cx.update(|cx| cx.new(|_| CarouselState::new(3).with_axis(axis)));
-            let (_, cx) = cx.add_window_view({
+            let (_, cx) = &mut cx.add_window_view({
                 let state = state.clone();
                 move |_, _| KeyboardHarness { state }
             });
@@ -1256,7 +1256,7 @@ mod tests {
     ) {
         cx.update(crate::init);
         let state = cx.update(|cx| cx.new(|_| CarouselState::new(3)));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             move |_, _| KeyboardHarness { state }
         });
@@ -1303,7 +1303,7 @@ mod tests {
     ) {
         cx.update(crate::init);
         let state = cx.update(|cx| cx.new(|_| CarouselState::new(3)));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             move |_, _| ControlsHarness { state }
         });

@@ -839,7 +839,7 @@ mod tests {
 
         cx.update(crate::init);
         for collapsed in [false, true] {
-            let (_, cx) = cx.add_window_view(|_, _| ToggleHarness { collapsed });
+            let (_, cx) = &mut cx.add_window_view(|_, _| ToggleHarness { collapsed });
             cx.update(|window, cx| window.draw(cx).clear(cx));
 
             let toggle = cx

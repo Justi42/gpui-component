@@ -496,11 +496,11 @@ mod tests {
     fn harness(
         cx: &mut TestAppContext,
         disabled: bool,
-    ) -> (&mut VisualTestContext, Rc<Cell<usize>>, Rc<Cell<usize>>) {
+    ) -> (VisualTestContext, Rc<Cell<usize>>, Rc<Cell<usize>>) {
         cx.update(crate::init);
         let clicks = Rc::new(Cell::new(0));
         let parent_clicks = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let clicks = clicks.clone();
             let parent_clicks = parent_clicks.clone();
             move |_, _| CheckboxHarness {
@@ -510,7 +510,7 @@ mod tests {
             }
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, clicks, parent_clicks)
+        (cx.clone(), clicks, parent_clicks)
     }
 
     fn activate_key(cx: &mut VisualTestContext, key: &str) {
@@ -526,7 +526,7 @@ mod tests {
 
     #[gpui::test]
     fn facade_pointer_activation_fires_once_without_moving_focus(cx: &mut TestAppContext) {
-        let (cx, clicks, _) = harness(cx, false);
+        let (cx, clicks, _) = &mut harness(cx, false);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
 
         assert_eq!(clicks.get(), 1);
@@ -535,7 +535,7 @@ mod tests {
 
     #[gpui::test]
     fn facade_supports_tab_enter_and_space(cx: &mut TestAppContext) {
-        let (cx, clicks, _) = harness(cx, false);
+        let (cx, clicks, _) = &mut harness(cx, false);
         cx.update(|window, cx| window.focus_next(cx));
         cx.update(|window, cx| assert!(window.focused(cx).is_some()));
 
@@ -547,7 +547,7 @@ mod tests {
 
     #[gpui::test]
     fn facade_disabled_is_inert_and_pointer_activation_bubbles(cx: &mut TestAppContext) {
-        let (cx, clicks, parent_clicks) = harness(cx, true);
+        let (cx, clicks, parent_clicks) = &mut harness(cx, true);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
 
         assert_eq!(clicks.get(), 0);
@@ -572,7 +572,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| ContentHarness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| ContentHarness);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         let bounds = cx
@@ -602,7 +602,7 @@ mod tests {
                 None
             });
         });
-        let (_, cx) = cx.add_window_view(|_, _| CheckedHarness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| CheckedHarness);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         assert!(
@@ -631,7 +631,7 @@ mod tests {
                 None
             });
         });
-        let (_, cx) = cx.add_window_view(|_, _| MixedHarness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| MixedHarness);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         let asked = asked.borrow();
@@ -663,7 +663,7 @@ mod tests {
 
         cx.update(crate::init);
         let requested = Rc::new(Cell::new(None));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let requested = requested.clone();
             move |_, _| MixedHarness { requested }
         });
@@ -697,7 +697,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| MixedHarness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| MixedHarness);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         cx.update(|window, _| {
@@ -770,7 +770,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| Harness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| Harness);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         // The indicator centers on the first line of the label, so a one-line

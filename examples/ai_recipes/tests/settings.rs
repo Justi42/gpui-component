@@ -7,7 +7,7 @@ use gpui_kit_recipes::Settings;
 fn typing_updates_the_owner_after_unrelated_redraws(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
     let mut settings = None;
-    let (_root, cx) = cx.add_window_view(|window, cx| {
+    let (_root, cx) = &mut cx.add_window_view(|window, cx| {
         let view = cx.new(|cx| Settings::new(window, cx));
         settings = Some(view.clone());
         Root::new(view, window, cx)

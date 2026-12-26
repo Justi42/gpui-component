@@ -72,7 +72,7 @@ fn label_layout_is_independent_of_field_columns(cx: &mut TestAppContext) {
     cx.update(crate::init);
     for width in [360., 800.] {
         for layout in [Axis::Horizontal, Axis::Vertical] {
-            let (_, cx) = cx.add_window_view(move |_, _| FormHarness {
+            let (_, cx) = &mut cx.add_window_view(move |_, _| FormHarness {
                 width,
                 layout,
                 legacy: false,
@@ -104,7 +104,7 @@ fn footer_spans_columns_after_fields_and_aligns_actions_to_trailing_edge(cx: &mu
     for width in [360., 800.] {
         for layout in [Axis::Horizontal, Axis::Vertical] {
             for full_width in [true, false] {
-                let (_, cx) = cx.add_window_view(move |_, _| FormHarness {
+                let (_, cx) = &mut cx.add_window_view(move |_, _| FormHarness {
                     width,
                     layout,
                     legacy: false,
@@ -134,7 +134,7 @@ fn default_without_footer_keeps_legacy_geometry(cx: &mut TestAppContext) {
     for layout in [Axis::Horizontal, Axis::Vertical] {
         let mut snapshots = Vec::new();
         for legacy in [true, false] {
-            let (_, cx) = cx.add_window_view(move |_, _| FormHarness {
+            let (_, cx) = &mut cx.add_window_view(move |_, _| FormHarness {
                 width: 360.,
                 layout,
                 legacy,
@@ -189,13 +189,13 @@ fn form_applies_styled_refinements(cx: &mut TestAppContext) {
     }
 
     // Default form without custom styling
-    let (_, cx) = cx.add_window_view(|_, _| FormCompareHarness { styled: false });
+    let (_, cx) = &mut cx.add_window_view(|_, _| FormCompareHarness { styled: false });
     cx.update(|window, cx| window.draw(cx).clear(cx));
     let default_first = cx.debug_bounds("control-0").unwrap();
     let default_second = cx.debug_bounds("control-1").unwrap();
 
     // Styled form with padding 20px and gap_y 30px
-    let (_, cx) = cx.add_window_view(|_, _| FormCompareHarness { styled: true });
+    let (_, cx) = &mut cx.add_window_view(|_, _| FormCompareHarness { styled: true });
     cx.update(|window, cx| window.draw(cx).clear(cx));
     let styled_first = cx.debug_bounds("control-0").unwrap();
     let styled_second = cx.debug_bounds("control-1").unwrap();
@@ -232,11 +232,11 @@ fn hidden_fields_are_not_rendered(cx: &mut TestAppContext) {
         }
     }
 
-    let (_, cx) = cx.add_window_view(|_, _| HiddenFieldHarness { hide: false });
+    let (_, cx) = &mut cx.add_window_view(|_, _| HiddenFieldHarness { hide: false });
     cx.update(|window, cx| window.draw(cx).clear(cx));
     let second_row_top = cx.debug_bounds("control-1").unwrap().top();
 
-    let (_, cx) = cx.add_window_view(|_, _| HiddenFieldHarness { hide: true });
+    let (_, cx) = &mut cx.add_window_view(|_, _| HiddenFieldHarness { hide: true });
     cx.update(|window, cx| window.draw(cx).clear(cx));
     assert!(cx.debug_bounds("control-1").is_none());
     // The hidden field leaves no grid row behind.
@@ -285,7 +285,7 @@ fn label_indent_off_keeps_a_set_label_and_still_skips_an_empty_column(cx: &mut T
                 )
         }
     }
-    let (_, cx) = cx.add_window_view(|_, _| LabelIndentHarness);
+    let (_, cx) = &mut cx.add_window_view(|_, _| LabelIndentHarness);
     cx.update(|window, cx| window.draw(cx).clear(cx));
 
     let label = cx
@@ -320,7 +320,7 @@ fn an_error_takes_the_place_of_the_description(cx: &mut TestAppContext) {
     }
 
     fn shown(invalid: bool, cx: &mut TestAppContext) -> (bool, Vec<String>) {
-        let (_, cx) = cx.add_window_view(move |_, _| Harness(invalid));
+        let (_, cx) = &mut cx.add_window_view(move |_, _| Harness(invalid));
         cx.update(|window, cx| {
             gpui_base::test_support::begin_frame(window);
             crate::test_redraw(window, cx);

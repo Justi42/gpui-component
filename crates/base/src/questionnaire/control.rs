@@ -79,8 +79,7 @@ impl QuestionnaireChoiceControl {
                         this.aria_description(description)
                     })
                     .when_some(position, |this, (position, total)| {
-                        this.aria_position_in_set(position - 1)
-                            .aria_size_of_set(total)
+                        this.aria_position_in_set(position).aria_size_of_set(total)
                     })
                     .when_some(focus_handle, |this, focus_handle| {
                         this.track_focus(&focus_handle)

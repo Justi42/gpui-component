@@ -1257,15 +1257,11 @@ mod tests {
         cx: &mut TestAppContext,
         group_handler: bool,
         disabled: bool,
-    ) -> (
-        &mut gpui::VisualTestContext,
-        Rc<Cell<usize>>,
-        Rc<Cell<usize>>,
-    ) {
+    ) -> (gpui::VisualTestContext, Rc<Cell<usize>>, Rc<Cell<usize>>) {
         cx.update(crate::theme::init);
         let child_clicks = Rc::new(Cell::new(0));
         let group_clicks = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let child_clicks = child_clicks.clone();
             let group_clicks = group_clicks.clone();
             move |_, _| Harness {
@@ -1276,12 +1272,12 @@ mod tests {
             }
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, child_clicks, group_clicks)
+        (cx.clone(), child_clicks, group_clicks)
     }
 
     #[gpui::test]
     fn group_callback_overrides_child_callback(cx: &mut TestAppContext) {
-        let (cx, child_clicks, group_clicks) = harness(cx, true, false);
+        let (cx, child_clicks, group_clicks) = &mut harness(cx, true, false);
         let position = cx.debug_bounds("first-tab").unwrap().center();
         cx.simulate_click(position, Modifiers::default());
         assert_eq!(child_clicks.get(), 0);
@@ -1290,7 +1286,7 @@ mod tests {
 
     #[gpui::test]
     fn child_callback_is_preserved_without_group_callback(cx: &mut TestAppContext) {
-        let (cx, child_clicks, group_clicks) = harness(cx, false, false);
+        let (cx, child_clicks, group_clicks) = &mut harness(cx, false, false);
         let position = cx.debug_bounds("first-tab").unwrap().center();
         cx.simulate_click(position, Modifiers::default());
         assert_eq!(child_clicks.get(), 1);
@@ -1299,7 +1295,7 @@ mod tests {
 
     #[gpui::test]
     fn disabled_tab_suppresses_child_and_group_callbacks(cx: &mut TestAppContext) {
-        let (cx, child_clicks, group_clicks) = harness(cx, true, true);
+        let (cx, child_clicks, group_clicks) = &mut harness(cx, true, true);
         let position = cx.debug_bounds("first-tab").unwrap().center();
         cx.simulate_click(position, Modifiers::default());
         assert_eq!(child_clicks.get(), 0);
@@ -1357,7 +1353,7 @@ mod tests {
     #[gpui::test]
     fn overflow_menu_shows_only_when_tabs_do_not_fit(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|_, _| OverflowHarness { tabs: 2 });
+        let (view, cx) = &mut cx.add_window_view(|_, _| OverflowHarness { tabs: 2 });
         let settle = |cx: &mut gpui::VisualTestContext| {
             for _ in 0..3 {
                 cx.update(|window, cx| {
@@ -1396,7 +1392,7 @@ mod tests {
         cx.update(crate::init);
         let clicks = Rc::new(RefCell::new(Vec::new()));
         let events = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let clicks = clicks.clone();
             let events = events.clone();
             move |_, _| MenuHarness {
@@ -1492,7 +1488,7 @@ mod tests {
     #[gpui::test]
     fn prefix_content_and_suffix_keep_their_order(cx: &mut TestAppContext) {
         cx.update(crate::theme::init);
-        let (_, cx) = cx.add_window_view(|_, _| ContentHarness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| ContentHarness);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         let prefix = cx.debug_bounds("tab-prefix").unwrap();
@@ -1528,7 +1524,7 @@ mod tests {
             gpui_base::LayoutDirection::Rtl.set_global(cx);
         });
         for suffix in [false, true] {
-            let (_, cx) = cx.add_window_view(|_, _| DirectionHarness { suffix });
+            let (_, cx) = &mut cx.add_window_view(|_, _| DirectionHarness { suffix });
             cx.update(|window, cx| window.draw(cx).clear(cx));
 
             let first = cx.debug_bounds("rtl-tab-0").unwrap();
@@ -1659,7 +1655,7 @@ mod tests {
     fn scrolling_to_a_tab_uses_logical_tab_indices(cx: &mut TestAppContext) {
         cx.update(crate::theme::init);
         let scroll_handle = ScrollHandle::new();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let scroll_handle = scroll_handle.clone();
             move |_, _| ScrollHarness { scroll_handle }
         });
@@ -1690,7 +1686,7 @@ mod tests {
     fn scrolling_to_a_new_tab_preserves_the_explicit_target(cx: &mut TestAppContext) {
         cx.update(crate::theme::init);
         let scroll_handle = ScrollHandle::new();
-        let (view, cx) = cx.add_window_view({
+        let (view, cx) = &mut cx.add_window_view({
             let scroll_handle = scroll_handle.clone();
             move |_, _| DynamicScrollHarness {
                 scroll_handle,
@@ -1729,7 +1725,7 @@ mod tests {
             (Size::Large, px(4.)),
         ] {
             let scroll_handle = ScrollHandle::new();
-            let (view, cx) = cx.add_window_view({
+            let (view, cx) = &mut cx.add_window_view({
                 let scroll_handle = scroll_handle.clone();
                 move |_, _| DynamicScrollHarness {
                     scroll_handle,
@@ -1772,7 +1768,7 @@ mod tests {
     fn closing_an_unselected_trailing_tab_preserves_manual_scrolling(cx: &mut TestAppContext) {
         cx.update(crate::theme::init);
         let scroll_handle = ScrollHandle::new();
-        let (view, cx) = cx.add_window_view({
+        let (view, cx) = &mut cx.add_window_view({
             let scroll_handle = scroll_handle.clone();
             move |_, _| ManualScrollHarness {
                 scroll_handle,
@@ -1801,7 +1797,7 @@ mod tests {
     fn changing_selection_does_not_move_manual_scrolling(cx: &mut TestAppContext) {
         cx.update(crate::theme::init);
         let scroll_handle = ScrollHandle::new();
-        let (view, cx) = cx.add_window_view({
+        let (view, cx) = &mut cx.add_window_view({
             let scroll_handle = scroll_handle.clone();
             move |_, _| ManualScrollHarness {
                 scroll_handle,
@@ -1829,7 +1825,7 @@ mod tests {
     fn changing_tab_labels_does_not_move_manual_scrolling(cx: &mut TestAppContext) {
         cx.update(crate::theme::init);
         let scroll_handle = ScrollHandle::new();
-        let (view, cx) = cx.add_window_view({
+        let (view, cx) = &mut cx.add_window_view({
             let scroll_handle = scroll_handle.clone();
             move |_, _| ManualScrollHarness {
                 scroll_handle,
@@ -1857,7 +1853,7 @@ mod tests {
     fn moving_the_tab_bar_preserves_manual_scrolling(cx: &mut TestAppContext) {
         cx.update(crate::theme::init);
         let scroll_handle = ScrollHandle::new();
-        let (view, cx) = cx.add_window_view({
+        let (view, cx) = &mut cx.add_window_view({
             let scroll_handle = scroll_handle.clone();
             move |_, _| ManualScrollHarness {
                 scroll_handle,
@@ -1924,7 +1920,7 @@ mod tests {
             TabVariant::Pill,
             TabVariant::Underline,
         ] {
-            let (_, cx) = cx.add_window_view(move |_, _| FlexHarness { variant });
+            let (_, cx) = &mut cx.add_window_view(move |_, _| FlexHarness { variant });
             draw(cx);
             draw(cx);
 
@@ -1981,22 +1977,21 @@ mod tests {
         group_handler: bool,
         scroll_handle: Option<ScrollHandle>,
         reduce_motion: bool,
-    ) -> &mut gpui::VisualTestContext {
+    ) -> gpui::VisualTestContext {
         cx.update(|cx| {
             crate::theme::init(cx);
             cx.set_reduce_motion(reduce_motion);
         });
-        let (_, cx) = cx.add_window_view(move |_, _| ClickRevealHarness {
+        let (_, cx) = &mut cx.add_window_view(move |_, _| ClickRevealHarness {
             group_handler,
             scroll_handle,
         });
         draw(cx);
-        cx
+        cx.clone()
     }
 
     fn next_frame(cx: &mut gpui::VisualTestContext) {
-        cx.executor()
-            .advance_clock(std::time::Duration::from_millis(16));
+        cx.advance_clock(std::time::Duration::from_millis(16));
         cx.update(|window, cx| window.simulate_next_frame(cx));
         draw(cx);
     }
@@ -2004,7 +1999,7 @@ mod tests {
     #[gpui::test]
     fn clicking_a_clipped_tab_reveals_it_and_part_of_the_next(cx: &mut TestAppContext) {
         for group_handler in [false, true] {
-            let cx = click_reveal_harness(cx, group_handler, None, true);
+            let cx = &mut click_reveal_harness(cx, group_handler, None, true);
             let bar = cx.debug_bounds("click-bar").unwrap();
             let tab = cx.debug_bounds("click-tab-1").unwrap();
             assert!(tab.right() > bar.right(), "tab 1 starts clipped");
@@ -2022,7 +2017,7 @@ mod tests {
     #[gpui::test]
     fn clicking_the_last_tab_reveals_the_end_of_the_bar(cx: &mut TestAppContext) {
         let scroll_handle = ScrollHandle::new();
-        let cx = click_reveal_harness(cx, true, Some(scroll_handle.clone()), true);
+        let cx = &mut click_reveal_harness(cx, true, Some(scroll_handle.clone()), true);
         scroll_handle.set_offset(gpui::point(px(-160.), px(0.)));
         draw(cx);
 
@@ -2039,7 +2034,7 @@ mod tests {
     #[gpui::test]
     fn reveal_animates_and_yields_to_manual_scrolling(cx: &mut TestAppContext) {
         let scroll_handle = ScrollHandle::new();
-        let cx = click_reveal_harness(cx, true, Some(scroll_handle.clone()), false);
+        let cx = &mut click_reveal_harness(cx, true, Some(scroll_handle.clone()), false);
 
         let tab = cx.debug_bounds("click-tab-1").unwrap();
         cx.simulate_click(tab.center(), Modifiers::default());
@@ -2135,7 +2130,7 @@ mod tests {
         ] {
             for tracked in [false, true] {
                 let scroll_handle = tracked.then(ScrollHandle::new);
-                let (_, cx) = cx.add_window_view({
+                let (_, cx) = &mut cx.add_window_view({
                     let scroll_handle = scroll_handle.clone();
                     move |_, _| WheelHarness {
                         scroll_handle,
@@ -2280,7 +2275,7 @@ mod tests {
                     ),
                     _ => WheelParent::Scrollable,
                 };
-                let (_, cx) = cx.add_window_view({
+                let (_, cx) = &mut cx.add_window_view({
                     let scroll_handle = scroll_handle.clone();
                     let parent = parent.clone();
                     move |_, _| NestedWheelHarness {
@@ -2355,7 +2350,7 @@ mod tests {
         cx.update(crate::theme::init);
         for (font_size, line_height) in [(px(12.), px(18.)), (px(24.), px(48.))] {
             let scroll_handle = ScrollHandle::new();
-            let (_, cx) = cx.add_window_view({
+            let (_, cx) = &mut cx.add_window_view({
                 let scroll_handle = scroll_handle.clone();
                 move |_, _| WheelLineHeightHarness {
                     scroll_handle,
@@ -2442,7 +2437,7 @@ mod tests {
     fn vertical_mouse_wheel_respects_the_viewport_and_occluding_surfaces(cx: &mut TestAppContext) {
         cx.update(crate::theme::init);
         let scroll_handle = ScrollHandle::new();
-        let (view, cx) = cx.add_window_view({
+        let (view, cx) = &mut cx.add_window_view({
             let scroll_handle = scroll_handle.clone();
             move |_, _| WheelHitboxHarness {
                 scroll_handle,
@@ -2529,9 +2524,9 @@ mod tests {
 
     /// Shows a bar in a window drawn before, as a view shows one once its
     /// data came, and draws the bar's first frame.
-    fn show_late_bar(cx: &mut TestAppContext, width: Pixels) -> &mut gpui::VisualTestContext {
+    fn show_late_bar(cx: &mut TestAppContext, width: Pixels) -> gpui::VisualTestContext {
         cx.update(crate::theme::init);
-        let (view, cx) = cx.add_window_view(move |_, _| LateBar {
+        let (view, cx) = &mut cx.add_window_view(move |_, _| LateBar {
             shown: false,
             width,
         });
@@ -2541,12 +2536,12 @@ mod tests {
             cx.notify();
         });
         draw(cx);
-        cx
+        cx.clone()
     }
 
     #[gpui::test]
     fn a_tab_bar_exposes_the_logical_tab_positions(cx: &mut TestAppContext) {
-        let cx = show_late_bar(cx, px(300.));
+        let cx = &mut show_late_bar(cx, px(300.));
         cx.simulate_accessibility_activation();
         draw(cx);
         let json = cx
@@ -2586,7 +2581,7 @@ mod tests {
     /// the bar renders from changed. Then the bar asks for no more frames.
     #[gpui::test]
     fn a_bar_shown_later_draws_its_indicator_on_the_next_frame(cx: &mut TestAppContext) {
-        let cx = show_late_bar(cx, px(300.));
+        let cx = &mut show_late_bar(cx, px(300.));
         next_frame(cx);
         let indicators = painted_indicators(cx);
         assert_eq!(indicators.len(), 1, "{indicators:?}");
@@ -2598,7 +2593,7 @@ mod tests {
     /// A bar squeezed to no width asks for no frames to place its indicator.
     #[gpui::test]
     fn a_bar_with_no_width_asks_for_no_frames(cx: &mut TestAppContext) {
-        let cx = show_late_bar(cx, px(0.));
+        let cx = &mut show_late_bar(cx, px(0.));
         next_frame(cx);
         assert_eq!(cx.update(|window, cx| window.simulate_next_frame(cx)), 0);
     }
@@ -2634,7 +2629,7 @@ mod tests {
     fn a_right_clicked_tab_opens_the_menu_built_for_it(cx: &mut TestAppContext) {
         cx.update(|cx| crate::init(cx));
         let closed = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let closed = closed.clone();
             move |_, _| ContextMenuHarness { closed }
         });
@@ -2725,18 +2720,15 @@ mod tests {
 
     fn drag_harness(
         cx: &mut TestAppContext,
-    ) -> (
-        &mut gpui::VisualTestContext,
-        Rc<RefCell<Vec<(usize, usize)>>>,
-    ) {
+    ) -> (gpui::VisualTestContext, Rc<RefCell<Vec<(usize, usize)>>>) {
         cx.update(crate::theme::init);
         let calls = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let calls = calls.clone();
             move |_, _| DragHarness { calls }
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, calls)
+        (cx.clone(), calls)
     }
 
     fn drag_the_first_tab_to(
@@ -2762,7 +2754,7 @@ mod tests {
     /// second revisiting one exact position.
     #[gpui::test]
     fn a_drop_lands_on_the_half_the_pointer_released_over(cx: &mut TestAppContext) {
-        let (cx, calls) = drag_harness(cx);
+        let (cx, calls) = &mut drag_harness(cx);
         let first = cx.debug_bounds("First-tab").unwrap().center();
         let third = cx.debug_bounds("Third-tab").unwrap();
         let before_half = point(third.center().x - px(10.), third.center().y);
@@ -2782,7 +2774,7 @@ mod tests {
             crate::theme::init(cx);
             gpui_base::LayoutDirection::Rtl.set_global(cx);
         });
-        let (cx, calls) = drag_harness(cx);
+        let (cx, calls) = &mut drag_harness(cx);
         let first = cx.debug_bounds("First-tab").unwrap().center();
         let third = cx.debug_bounds("Third-tab").unwrap();
         let before_half = point(third.center().x + px(10.), third.center().y);
@@ -2804,7 +2796,7 @@ mod tests {
             gpui_base::LayoutDirection::Rtl.set_global(cx);
         });
         let scroll_handle = ScrollHandle::new();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let scroll_handle = scroll_handle.clone();
             move |_, _| DynamicScrollHarness {
                 scroll_handle,
@@ -2864,7 +2856,7 @@ mod tests {
             cx.set_reduce_motion(true);
         });
         let scroll_handle = ScrollHandle::new();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let scroll_handle = scroll_handle.clone();
             move |_, _| WideRevealHarness { scroll_handle }
         });

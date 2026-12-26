@@ -2338,11 +2338,9 @@ mod tests {
     #[cfg(target_os = "linux")]
     fn shaping_test_context() -> TestAppContext {
         let platform = gpui_platform::current_platform(true);
-        TestAppContext::build_with_text_system(
-            gpui::TestDispatcher::new(0),
-            None,
-            platform.text_system(),
-        )
+        TestAppContext::builder()
+            .with_text_system(platform.text_system())
+            .build()
     }
 
     #[cfg(target_os = "linux")]
@@ -3578,11 +3576,9 @@ mod large_prose_timing {
         }
         let rope = Rope::from(text.as_str());
         let platform = gpui_platform::current_platform(true);
-        let cx = gpui::TestAppContext::build_with_text_system(
-            gpui::TestDispatcher::new(0),
-            None,
-            platform.text_system(),
-        );
+        let cx = gpui::TestAppContext::builder()
+            .with_text_system(platform.text_system())
+            .build();
         cx.update(|cx| {
             let font = gpui::font(family.clone());
             let mut wrapper = TextWrapper::new(font, px(14.), None);

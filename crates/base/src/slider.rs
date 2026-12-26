@@ -1332,7 +1332,7 @@ mod tests {
         }
 
         for disabled in [false, true] {
-            let (_, cx) = cx.add_window_view(|_, cx| Thumb {
+            let (_, cx) = &mut cx.add_window_view(|_, cx| Thumb {
                 state: cx.new(|_| SliderState::new()),
                 disabled,
             });
@@ -1362,7 +1362,7 @@ mod tests {
             }
         }
 
-        let (view, cx) = cx.add_window_view(|_, cx| Focusable {
+        let (view, cx) = &mut cx.add_window_view(|_, cx| Focusable {
             state: cx.new(|_| SliderState::new()),
             focus: cx.focus_handle(),
         });
@@ -1391,7 +1391,7 @@ mod tests {
             }
         }
 
-        let (_, cx) = cx.add_window_view(|_, cx| Volume {
+        let (_, cx) = &mut cx.add_window_view(|_, cx| Volume {
             state: cx.new(|_| SliderState::new().min(-50.).default_value(-20.)),
         });
         cx.update(|window, cx| {
@@ -1446,7 +1446,7 @@ mod tests {
             }
         }
 
-        let (view, cx) = cx.add_window_view(|_, cx| Focusable {
+        let (view, cx) = &mut cx.add_window_view(|_, cx| Focusable {
             state: cx.new(|_| SliderState::new().step(5.).default_value(50.)),
             focus: cx.focus_handle(),
             disabled: false,
@@ -1616,10 +1616,10 @@ mod tests {
     fn sized(
         state: SliderState,
         cx: &mut gpui::TestAppContext,
-    ) -> (Entity<SliderState>, &mut gpui::VisualTestContext) {
-        let (holder, cx) = cx.add_window_view(|_, cx| Holder(cx.new(|_| state)));
-        let state = holder.read_with(cx, |holder, _| holder.0.clone());
-        state.update(cx, |state, _| {
+    ) -> (Entity<SliderState>, gpui::VisualTestContext) {
+        let (holder, mut cx) = cx.add_window_view(|_, cx| Holder(cx.new(|_| state)));
+        let state = holder.read_with(&cx, |holder, _| holder.0.clone());
+        state.update(&mut cx, |state, _| {
             state.set_bounds(Bounds::new(
                 gpui::point(px(0.), px(0.)),
                 gpui::size(px(100.), px(10.)),
@@ -1637,7 +1637,7 @@ mod tests {
 
     #[gpui::test]
     fn a_drag_snaps_to_steps_counted_from_min(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = sized(SliderState::new().min(3.).max(103.).step(5.), cx);
+        let (state, cx) = &mut sized(SliderState::new().min(3.).max(103.).step(5.), cx);
         // 9 is between the steps 8 and 13, not next to 10.
         drag(&state, 6., false, cx);
         assert_eq!(
@@ -1648,7 +1648,7 @@ mod tests {
 
     #[gpui::test]
     fn a_right_to_left_slider_grows_from_the_right(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = sized(SliderState::new().step(25.), cx);
+        let (state, cx) = &mut sized(SliderState::new().step(25.), cx);
         cx.update(|_, cx| crate::LayoutDirection::Rtl.set_global(cx));
         // 30px from the left is 70px from the start edge on the right.
         drag(&state, 30., false, cx);
@@ -1669,7 +1669,7 @@ mod tests {
 
     #[gpui::test]
     fn a_dropped_thumb_stands_at_its_value(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = sized(SliderState::new().step(25.), cx);
+        let (state, cx) = &mut sized(SliderState::new().step(25.), cx);
         drag(&state, 30., false, cx);
         state.read_with(cx, |state, _| {
             assert_eq!(state.value(), SliderValue::Single(25.));
@@ -1689,7 +1689,7 @@ mod tests {
 
     #[gpui::test]
     fn a_range_and_step_set_after_construction_drive_the_thumb(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = sized(SliderState::new().default_value(50.), cx);
+        let (state, cx) = &mut sized(SliderState::new().default_value(50.), cx);
         state.update_in(cx, |state, window, cx| {
             state.set_max(200., window, cx);
             state.set_min(-50., window, cx);
@@ -1717,7 +1717,7 @@ mod tests {
     #[gpui::test]
     fn a_zero_step_drags_continuously(cx: &mut gpui::TestAppContext) {
         for step in [0., -5., f32::NAN, f32::INFINITY] {
-            let (state, cx) = sized(SliderState::new().step(step), cx);
+            let (state, cx) = &mut sized(SliderState::new().step(step), cx);
             drag(&state, 30., false, cx);
             state.read_with(cx, |state, _| {
                 let value = state.value().end();
@@ -1729,7 +1729,7 @@ mod tests {
 
     #[gpui::test]
     fn an_accessibility_step_reports_a_change_then_a_release(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = sized(SliderState::new().default_value(99.), cx);
+        let (state, cx) = &mut sized(SliderState::new().default_value(99.), cx);
         let events = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
         cx.update(|_, cx| {
             let events = events.clone();
@@ -1758,7 +1758,7 @@ mod tests {
 
     #[gpui::test]
     fn accessibility_set_value_moves_the_reported_thumb(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = sized(SliderState::new().step(5.).default_value((20., 60.)), cx);
+        let (state, cx) = &mut sized(SliderState::new().step(5.).default_value((20., 60.)), cx);
         let events = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
         cx.update(|_, cx| {
             let events = events.clone();
@@ -1801,7 +1801,7 @@ mod tests {
             SliderState::new().default_value((60., 20.)),
         ];
         for state in cases {
-            let (state, cx) = sized(state, cx);
+            let (state, cx) = &mut sized(state, cx);
             let before = state.read_with(cx, |state, _| state.value());
             let changes = std::rc::Rc::new(std::cell::Cell::new(0));
             cx.update(|_, cx| {
@@ -1828,7 +1828,7 @@ mod tests {
 
     #[gpui::test]
     fn an_accessibility_step_keeps_a_range(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = sized(SliderState::new().default_value((20., 60.)), cx);
+        let (state, cx) = &mut sized(SliderState::new().default_value((20., 60.)), cx);
         let step = |start: bool, delta: f32, cx: &mut gpui::VisualTestContext| {
             state.update_in(cx, |state, window, cx| {
                 state.step_thumb(start, delta, window, cx)
@@ -1868,7 +1868,7 @@ mod tests {
         }
 
         let reported = Rc::new(Cell::new(None));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let reported = reported.clone();
             move |_, _| Probe(reported)
         });
@@ -1943,7 +1943,7 @@ mod tests {
         #[gpui::test]
         fn drawing_a_slider_again_leaves_its_readers_retained(cx: &mut TestAppContext) {
             let renders = Rc::new(Cell::new(0));
-            let (view, cx) = cx.add_window_view({
+            let (view, cx) = &mut cx.add_window_view({
                 let renders = renders.clone();
                 move |_, cx| {
                     let state = cx.new(|_| SliderState::new());

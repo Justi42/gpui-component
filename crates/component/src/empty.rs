@@ -432,7 +432,7 @@ mod tests {
 
         for grouped in [false, true] {
             for leading in [false, true] {
-                let (_, cx) = cx.add_window_view(|_, _| MediaLayout { grouped, leading });
+                let (_, cx) = &mut cx.add_window_view(|_, _| MediaLayout { grouped, leading });
                 for rem in [14., 20.] {
                     cx.update(|window, cx| {
                         window.set_rem_size(px(rem));

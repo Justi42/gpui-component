@@ -267,16 +267,16 @@ mod tests {
     fn open(
         cx: &mut TestAppContext,
         disabled: bool,
-    ) -> (&mut VisualTestContext, Rc<RefCell<Vec<usize>>>) {
+    ) -> (VisualTestContext, Rc<RefCell<Vec<usize>>>) {
         cx.update(crate::init);
         let picks = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let picks = picks.clone();
             move |_, _| Harness { picks, disabled }
         });
         cx.simulate_resize(size(px(400.), px(200.)));
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, picks)
+        (cx.clone(), picks)
     }
 
     fn press(cx: &mut VisualTestContext, key: &'static str) {
@@ -293,7 +293,7 @@ mod tests {
     /// anonymous clickable glyph.
     #[gpui::test]
     fn every_star_is_a_named_button(cx: &mut TestAppContext) {
-        let (cx, _) = open(cx, false);
+        let (cx, _) = &mut open(cx, false);
         cx.simulate_accessibility_activation();
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let json = cx
@@ -382,7 +382,7 @@ mod tests {
             states
         }
 
-        let (cx, _) = open(cx, false);
+        let (cx, _) = &mut open(cx, false);
         cx.simulate_accessibility_activation();
         cx.update(|window, cx| window.draw(cx).clear(cx));
         assert_eq!(star_states(cx), expected(0), "no star at value 0");
@@ -400,7 +400,7 @@ mod tests {
     /// its click handler.
     #[gpui::test]
     fn enter_and_space_select_the_focused_star(cx: &mut TestAppContext) {
-        let (cx, picks) = open(cx, false);
+        let (cx, picks) = &mut open(cx, false);
         cx.update(|window, cx| {
             window.focus_next(cx);
             assert!(
@@ -425,7 +425,7 @@ mod tests {
     /// target.
     #[gpui::test]
     fn a_disabled_rating_is_not_keyboard_reachable(cx: &mut TestAppContext) {
-        let (cx, picks) = open(cx, true);
+        let (cx, picks) = &mut open(cx, true);
         cx.update(|window, cx| {
             window.focus_next(cx);
             assert!(
@@ -453,7 +453,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| Ratings);
+        let (_, cx) = &mut cx.add_window_view(|_, _| Ratings);
         cx.simulate_resize(size(px(800.), px(200.)));
         cx.simulate_accessibility_activation();
         cx.update(|window, cx| window.draw(cx).clear(cx));

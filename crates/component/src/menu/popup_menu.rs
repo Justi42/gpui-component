@@ -1944,7 +1944,7 @@ mod tests {
 
         cx.update(crate::init);
         let events = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let events = events.clone();
             move |_, cx| {
                 PopupMenu::new(cx).item(
@@ -2058,7 +2058,7 @@ mod tests {
     #[gpui::test]
     fn scrollable_menu_that_fits_has_nothing_to_scroll(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
-        let (menu, cx) = cx.add_window_view(|_, cx| {
+        let (menu, cx) = &mut cx.add_window_view(|_, cx| {
             PopupMenu::new(cx)
                 .scrollable(true)
                 .item(PopupMenuItem::new("One"))
@@ -2085,7 +2085,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (host, cx) = cx.add_window_view(|_, cx| {
+        let (host, cx) = &mut cx.add_window_view(|_, cx| {
             let menu = cx.new(|cx| {
                 PopupMenu::new(cx)
                     .max_w(px(160.))
@@ -2130,9 +2130,9 @@ mod tests {
     ) -> (
         Entity<PopupMenu>,
         Entity<PopupMenu>,
-        &mut gpui::VisualTestContext,
+        gpui::VisualTestContext,
     ) {
-        use gpui::{WindowBounds, WindowOptions, point, size};
+        use gpui::{TestForegroundExecutorExt as _, WindowBounds, WindowOptions, point, size};
 
         struct MenuHost {
             menu: Entity<PopupMenu>,
@@ -2185,7 +2185,7 @@ mod tests {
         });
         let window = cx.foreground_executor().block_test(window).unwrap();
         let menu = window.read_with(cx, |host, _| host.menu.clone()).unwrap();
-        let cx = gpui::VisualTestContext::from_window(window.into(), cx).into_mut();
+        let cx = &mut gpui::VisualTestContext::from_window(window.into(), cx);
         #[cfg(feature = "gpui-fast")]
         cx.update(|window, _| {
             window.simulate_popup_room(Some(Bounds::from_corners(
@@ -2206,19 +2206,19 @@ mod tests {
             cx.notify();
         });
         for _ in 0..3 {
-            cx.update(|window, cx| window.simulate_next_frame(cx));
+            cx.run_frame();
         }
         let submenu = menu
             .read_with(cx, |menu, _| menu.active_submenu())
             .expect("the submenu is open");
-        (menu, submenu, cx)
+        (menu, submenu, cx.clone())
     }
 
     /// With room for the submenu but not for its parent's width on the
     /// right, it opens on the right from its first frame, 4px from the parent.
     #[gpui::test]
     fn a_submenu_opens_on_the_side_with_room_for_it(cx: &mut gpui::TestAppContext) {
-        let (menu, submenu, cx) = open_submenu(cx, 540.);
+        let (menu, submenu, cx) = &mut open_submenu(cx, 540.);
         let parent = menu.read_with(cx, |menu, _| menu.bounds);
         let (bounds, side) = submenu.read_with(cx, |menu, _| (menu.bounds, menu.side));
 
@@ -2236,7 +2236,7 @@ mod tests {
     /// parent, and the arrow keys follow it: Left enters it, Right leaves it.
     #[gpui::test]
     fn a_submenu_without_room_on_the_right_opens_on_the_left(cx: &mut gpui::TestAppContext) {
-        let (menu, submenu, cx) = open_submenu(cx, 430.);
+        let (menu, submenu, cx) = &mut open_submenu(cx, 430.);
         let parent = menu.read_with(cx, |menu, _| menu.bounds);
         let (bounds, side) = submenu.read_with(cx, |menu, _| (menu.bounds, menu.side));
 
@@ -2299,7 +2299,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (host, cx) = cx.add_window_view(|window, cx| {
+        let (host, cx) = &mut cx.add_window_view(|window, cx| {
             let menu = PopupMenu::build(window, cx, |menu, window, cx| {
                 menu.max_w(px(160.)).submenu(
                     "Left: a-repository-name@e6b8a2bdbded8e6fe9b76f8273dd77d278c679df",
@@ -2349,7 +2349,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (host, cx) = cx.add_window_view(|window, cx| {
+        let (host, cx) = &mut cx.add_window_view(|window, cx| {
             let menu = PopupMenu::build(window, cx, |menu, window, cx| {
                 let submenu = PopupMenu::build(window, cx, |menu, _, _| {
                     menu.item(PopupMenuItem::new("Child"))
@@ -2422,7 +2422,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (host, cx) = cx.add_window_view(|_, cx| {
+        let (host, cx) = &mut cx.add_window_view(|_, cx| {
             let menu = cx
                 .new(|cx| PopupMenu::new(cx).menu_with_check("Option", true, Box::new(CheckItem)));
             MenuHost { menu }
@@ -2483,7 +2483,7 @@ mod tests {
                 KeyBinding::new("ctrl-b", ElementAction, Some(ELEMENT_SHORTCUT_CONTEXT)),
             ]);
         });
-        let (host, cx) = cx.add_window_view(|_, cx| {
+        let (host, cx) = &mut cx.add_window_view(|_, cx| {
             let menu = cx.new(|cx| {
                 PopupMenu::new(cx)
                     .item(PopupMenuItem::new("Plain").action(Box::new(PlainAction)))
@@ -2529,7 +2529,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (host, cx) = cx.add_window_view(|_, cx| {
+        let (host, cx) = &mut cx.add_window_view(|_, cx| {
             let menu = cx.new(|cx| {
                 PopupMenu::new(cx)
                     .scrollable(true)

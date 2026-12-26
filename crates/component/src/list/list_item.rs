@@ -353,7 +353,7 @@ mod tests {
     fn a_disabled_list_item_marks_its_node_disabled(cx: &mut gpui::TestAppContext) {
         cx.update(|cx| crate::init(cx));
         let nodes = std::rc::Rc::default();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let nodes = std::rc::Rc::clone(&nodes);
             move |_, _| AccessibilityProbe { nodes }
         });

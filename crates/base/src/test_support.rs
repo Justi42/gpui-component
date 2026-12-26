@@ -824,7 +824,7 @@ mod tests {
 
     #[gpui::test]
     fn an_unpainted_semantic_owner_is_an_error_for_try_find_all(cx: &mut gpui::TestAppContext) {
-        let (_, cx) = cx.add_window_view(|_, _| MissingOwner);
+        let (_, cx) = &mut cx.add_window_view(|_, _| MissingOwner);
         cx.update(|window, cx| {
             window.draw(cx).clear(cx);
             let error = try_find_all(window, &[], &"frame".into()).expect_err("owner is missing");
@@ -835,7 +835,7 @@ mod tests {
     #[gpui::test]
     #[should_panic(expected = "was not observed")]
     fn an_unpainted_semantic_owner_still_panics_for_find_all(cx: &mut gpui::TestAppContext) {
-        let (_, cx) = cx.add_window_view(|_, _| MissingOwner);
+        let (_, cx) = &mut cx.add_window_view(|_, _| MissingOwner);
         cx.update(|window, cx| {
             window.draw(cx).clear(cx);
             find_all(window, &[], &"frame".into());

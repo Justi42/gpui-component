@@ -1094,7 +1094,7 @@ mod tests {
 
     #[gpui::test]
     fn arrow_keys_expand_toward_the_end_edge(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = cx.add_window_view(|_, cx| TreeState::new(cx));
+        let (state, cx) = &mut cx.add_window_view(|_, cx| TreeState::new(cx));
         for (direction, expand, collapse) in [
             (LayoutDirection::Ltr, "right", "left"),
             (LayoutDirection::Rtl, "left", "right"),
@@ -1133,7 +1133,7 @@ mod tests {
 
     #[gpui::test]
     fn the_first_arrow_key_selects_from_the_matching_end(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = cx.add_window_view(|_, cx| {
+        let (state, cx) = &mut cx.add_window_view(|_, cx| {
             TreeState::new(cx).items(vec![
                 TreeItem::new("a", "a"),
                 TreeItem::new("b", "b"),
@@ -1170,7 +1170,7 @@ mod tests {
     /// the selection never rests on an entry no input can activate.
     #[gpui::test]
     fn arrow_keys_skip_disabled_entries(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = cx.add_window_view(|_, cx| TreeState::new(cx));
+        let (state, cx) = &mut cx.add_window_view(|_, cx| TreeState::new(cx));
         cx.update(|_, cx| {
             state.update(cx, |state, cx| {
                 state.set_items(
@@ -1207,7 +1207,7 @@ mod tests {
     /// the arrow keys and Confirm must not expand or collapse it.
     #[gpui::test]
     fn a_disabled_entry_ignores_keyboard_expansion(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = cx.add_window_view(|_, cx| TreeState::new(cx));
+        let (state, cx) = &mut cx.add_window_view(|_, cx| TreeState::new(cx));
         let collector = cx.new(|cx| EventCollector::new(&state, cx));
         cx.update(|window, cx| {
             state.update(cx, |state, cx| {
@@ -1274,9 +1274,9 @@ mod tests {
         cx: &mut TestAppContext,
         items: Vec<TreeItem>,
         draggable: bool,
-    ) -> (Entity<TreeState>, &mut VisualTestContext, Point<Pixels>) {
+    ) -> (Entity<TreeState>, VisualTestContext, Point<Pixels>) {
         let state = cx.new(|cx| TreeState::new(cx).items(items));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             move |_, _| TreeHarness { state, draggable }
         });
@@ -1285,7 +1285,7 @@ mod tests {
             .debug_bounds("tree-entry-0")
             .expect("the first entry is painted")
             .center();
-        (state, cx, entry)
+        (state, cx.clone(), entry)
     }
 
     fn folder() -> TreeItem {
@@ -1318,9 +1318,9 @@ mod tests {
     #[gpui::test]
     fn clicking_an_entry_clears_the_right_clicked_highlight(cx: &mut TestAppContext) {
         let (state, cx, entry) =
-            open_tree(cx, vec![folder(), TreeItem::new("readme", "readme")], false);
+            &mut open_tree(cx, vec![folder(), TreeItem::new("readme", "readme")], false);
 
-        cx.simulate_mouse_down(entry, MouseButton::Right, Modifiers::default());
+        cx.simulate_mouse_down(*entry, MouseButton::Right, Modifiers::default());
         state.read_with(cx, |state, _| {
             assert_eq!(state.right_clicked_ix, Some(0));
         });
@@ -1345,7 +1345,7 @@ mod tests {
     #[gpui::test]
     fn clicking_outside_the_tree_clears_the_right_clicked_highlight(cx: &mut TestAppContext) {
         let state = cx.new(|cx| TreeState::new(cx).items(vec![folder()]));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             move |_, _| CompactTreeHarness { state }
         });
@@ -1372,20 +1372,20 @@ mod tests {
 
     #[gpui::test]
     fn the_focus_handle_tells_whether_the_tree_has_focus(cx: &mut TestAppContext) {
-        let (state, cx, entry) = open_tree(cx, vec![folder()], false);
+        let (state, cx, entry) = &mut open_tree(cx, vec![folder()], false);
         let handle = state.read_with(cx, |state, cx| state.focus_handle(cx));
         cx.update(|window, _| assert!(!handle.is_focused(window)));
 
-        cx.simulate_click(entry, Modifiers::default());
+        cx.simulate_click(*entry, Modifiers::default());
         cx.update(|window, _| assert!(handle.is_focused(window)));
     }
 
     #[gpui::test]
     fn entries_select_and_toggle_on_click_not_mouse_down(cx: &mut TestAppContext) {
-        let (state, cx, entry) = open_tree(cx, vec![folder()], false);
+        let (state, cx, entry) = &mut open_tree(cx, vec![folder()], false);
 
         // A press alone (e.g. the start of a drag) must not select or expand.
-        cx.simulate_mouse_down(entry, MouseButton::Left, Modifiers::default());
+        cx.simulate_mouse_down(*entry, MouseButton::Left, Modifiers::default());
         state.read_with(cx, |state, _| {
             assert_eq!(state.selected_index(), None);
             assert_eq!(state.entries.len(), 1);
@@ -1400,7 +1400,7 @@ mod tests {
         cx.update(|window, cx| window.draw(cx).clear(cx));
         state.read_with(cx, |state, _| assert_eq!(state.selected_index(), None));
 
-        cx.simulate_click(entry, Modifiers::default());
+        cx.simulate_click(*entry, Modifiers::default());
         state.read_with(cx, |state, _| {
             assert_eq!(state.selected_index(), Some(0));
             assert_eq!(state.entries.len(), 2);
@@ -1409,17 +1409,17 @@ mod tests {
 
     #[gpui::test]
     fn dragging_an_entry_with_on_drag_does_not_select_or_toggle_it(cx: &mut TestAppContext) {
-        let (state, cx, entry) = open_tree(cx, vec![folder()], true);
+        let (state, cx, entry) = &mut open_tree(cx, vec![folder()], true);
 
         // Start a drag, then drop it back on the entry it started from.
-        cx.simulate_mouse_down(entry, MouseButton::Left, Modifiers::default());
+        cx.simulate_mouse_down(*entry, MouseButton::Left, Modifiers::default());
         cx.simulate_mouse_move(
-            entry + point(px(8.), px(0.)),
+            *entry + point(px(8.), px(0.)),
             MouseButton::Left,
             Modifiers::default(),
         );
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        cx.simulate_mouse_up(entry, MouseButton::Left, Modifiers::default());
+        cx.simulate_mouse_up(*entry, MouseButton::Left, Modifiers::default());
 
         state.read_with(cx, |state, _| {
             assert_eq!(state.selected_index(), None);
@@ -1429,10 +1429,10 @@ mod tests {
 
     #[gpui::test]
     fn right_click_neither_selects_nor_toggles(cx: &mut TestAppContext) {
-        let (state, cx, entry) = open_tree(cx, vec![folder()], false);
+        let (state, cx, entry) = &mut open_tree(cx, vec![folder()], false);
 
-        cx.simulate_mouse_down(entry, MouseButton::Right, Modifiers::default());
-        cx.simulate_mouse_up(entry, MouseButton::Right, Modifiers::default());
+        cx.simulate_mouse_down(*entry, MouseButton::Right, Modifiers::default());
+        cx.simulate_mouse_up(*entry, MouseButton::Right, Modifiers::default());
 
         state.read_with(cx, |state, _| {
             assert_eq!(state.right_clicked_ix, Some(0));
@@ -1443,9 +1443,9 @@ mod tests {
 
     #[gpui::test]
     fn clicking_a_disabled_entry_does_nothing(cx: &mut TestAppContext) {
-        let (state, cx, entry) = open_tree(cx, vec![folder().disabled(true)], false);
+        let (state, cx, entry) = &mut open_tree(cx, vec![folder().disabled(true)], false);
 
-        cx.simulate_click(entry, Modifiers::default());
+        cx.simulate_click(*entry, Modifiers::default());
 
         state.read_with(cx, |state, _| {
             assert_eq!(state.selected_index(), None);
@@ -1497,13 +1497,13 @@ mod tests {
         assert!(!leaf.is_folder());
         assert!(folder().folder(false).is_folder());
 
-        let (state, cx, entry) = open_tree(cx, vec![lazy.clone().folder(true), leaf], false);
+        let (state, cx, entry) = &mut open_tree(cx, vec![lazy.clone().folder(true), leaf], false);
         let collector = cx.new(|cx| EventCollector::new(&state, cx));
         cx.update(|_, cx| init(cx));
 
-        cx.simulate_click(entry, Modifiers::default());
+        cx.simulate_click(*entry, Modifiers::default());
         assert!(lazy.is_expanded());
-        cx.simulate_click(entry, Modifiers::default());
+        cx.simulate_click(*entry, Modifiers::default());
         assert!(!lazy.is_expanded());
 
         // A second Right has no child to select and must not move to the next row.
@@ -1571,13 +1571,9 @@ mod tests {
     fn open_multiple_tree(
         cx: &mut TestAppContext,
         items: Vec<TreeItem>,
-    ) -> (
-        Entity<TreeState>,
-        &mut VisualTestContext,
-        Vec<Point<Pixels>>,
-    ) {
+    ) -> (Entity<TreeState>, VisualTestContext, Vec<Point<Pixels>>) {
         let state = cx.new(|cx| TreeState::new(cx).multiple(true).items(items));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             move |_, _| TreeHarness {
                 state,
@@ -1600,7 +1596,7 @@ mod tests {
                     .center()
             })
             .collect();
-        (state, cx, entries)
+        (state, cx.clone(), entries)
     }
 
     fn leaves(count: usize) -> Vec<TreeItem> {
@@ -1611,7 +1607,7 @@ mod tests {
 
     #[gpui::test]
     fn multiple_selection_toggles_and_extends_with_modifier_clicks(cx: &mut TestAppContext) {
-        let (state, cx, entries) = open_multiple_tree(cx, leaves(5));
+        let (state, cx, entries) = &mut open_multiple_tree(cx, leaves(5));
         let secondary = cx.update(|_, cx| Modifiers::secondary_key(cx));
         let selected =
             |cx: &mut VisualTestContext| state.read_with(cx, |state, _| state.selected_indices());
@@ -1649,7 +1645,7 @@ mod tests {
     #[gpui::test]
     fn a_modified_click_on_a_folder_selects_without_expanding(cx: &mut TestAppContext) {
         let (state, cx, entries) =
-            open_multiple_tree(cx, vec![TreeItem::new("readme", "readme"), folder()]);
+            &mut open_multiple_tree(cx, vec![TreeItem::new("readme", "readme"), folder()]);
         let secondary = cx.update(|_, cx| Modifiers::secondary_key(cx));
 
         cx.simulate_click(entries[1], secondary);
@@ -1666,11 +1662,11 @@ mod tests {
 
     #[gpui::test]
     fn single_selection_treats_a_secondary_click_as_a_plain_click(cx: &mut TestAppContext) {
-        let (state, cx, entry) = open_tree(cx, vec![folder()], false);
+        let (state, cx, entry) = &mut open_tree(cx, vec![folder()], false);
         let events = cx.new(|cx| SelectionCounter::new(&state, cx));
         let secondary = cx.update(|_, cx| Modifiers::secondary_key(cx));
 
-        cx.simulate_click(entry, secondary);
+        cx.simulate_click(*entry, secondary);
         state.read_with(cx, |state, _| {
             assert_eq!(state.selected_indices(), vec![0]);
             assert_eq!(state.entries.len(), 2, "the folder expands as before");
@@ -1687,7 +1683,7 @@ mod tests {
     fn shift_arrows_extend_from_the_anchor_and_select_all_selects_every_entry(
         cx: &mut TestAppContext,
     ) {
-        let (state, cx) = cx.add_window_view(|_, cx| TreeState::new(cx).multiple(true));
+        let (state, cx) = &mut cx.add_window_view(|_, cx| TreeState::new(cx).multiple(true));
         let mut items = leaves(5);
         items[3] = TreeItem::new("leaf-3", "leaf 3").disabled(true);
         let act =
@@ -1757,7 +1753,7 @@ mod tests {
     fn a_disabled_entry_is_never_selected(cx: &mut TestAppContext) {
         let mut items = leaves(4);
         items[2] = TreeItem::new("leaf-2", "leaf 2").disabled(true);
-        let (state, cx, entries) = open_multiple_tree(cx, items);
+        let (state, cx, entries) = &mut open_multiple_tree(cx, items);
         let events = cx.new(|cx| SelectionCounter::new(&state, cx));
         let count = events.read_with(cx, |events, _| events.count.clone());
         let selected =
@@ -1820,7 +1816,7 @@ mod tests {
 
     #[gpui::test]
     fn selection_events_fire_only_when_the_selection_changes(cx: &mut TestAppContext) {
-        let (state, cx, entries) = open_multiple_tree(cx, leaves(3));
+        let (state, cx, entries) = &mut open_multiple_tree(cx, leaves(3));
         let events = cx.new(|cx| SelectionCounter::new(&state, cx));
         let count = events.read_with(cx, |events, _| events.count.clone());
 

@@ -1555,7 +1555,7 @@ mod tests {
         });
 
         cx.run_until_parked();
-        cx.executor().advance_clock(SCROLL_EVENT_SEPARATION);
+        cx.advance_clock(SCROLL_EVENT_SEPARATION);
         cx.run_until_parked();
 
         cx.update(|cx| {
@@ -1614,7 +1614,7 @@ mod tests {
         });
 
         cx.run_until_parked();
-        cx.executor().advance_clock(SCROLL_EVENT_SEPARATION);
+        cx.advance_clock(SCROLL_EVENT_SEPARATION);
         cx.run_until_parked();
 
         assert_eq!(

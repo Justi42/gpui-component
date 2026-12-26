@@ -103,10 +103,10 @@ impl Render for Root {
     }
 }
 
-struct Doc<'a> {
+struct Doc {
     root: Entity<Root>,
     view: Entity<TextViewState>,
-    cx: &'a mut VisualTestContext,
+    cx: VisualTestContext,
 }
 
 fn settle(cx: &mut VisualTestContext) {
@@ -116,14 +116,14 @@ fn settle(cx: &mut VisualTestContext) {
     }
 }
 
-fn open<'a>(
+fn open(
     source: &str,
     (height, scrollable, format): (f32, bool, SelectionFormat),
     extensions: MarkdownExtensions,
-    cx: &'a mut TestAppContext,
-) -> Doc<'a> {
+    cx: &mut TestAppContext,
+) -> Doc {
     cx.update(gpui_base::init);
-    let (root, cx) = cx.add_window_view(|_, cx| Root {
+    let (root, mut cx) = cx.add_window_view(|_, cx| Root {
         view: cx.new(|cx| TextViewState::markdown(source, cx).selectable(true)),
         width: WIDTH,
         height,
@@ -132,19 +132,19 @@ fn open<'a>(
         extensions,
         style: None,
     });
-    let view = root.read_with(cx, |root, _| root.view.clone());
-    settle(cx);
+    let view = root.read_with(&cx, |root, _| root.view.clone());
+    settle(&mut cx);
     Doc { root, view, cx }
 }
 
-fn open_styled<'a>(
+fn open_styled(
     source: &str,
     extensions: MarkdownExtensions,
     style: TextViewStyle,
-    cx: &'a mut TestAppContext,
-) -> Doc<'a> {
+    cx: &mut TestAppContext,
+) -> Doc {
     cx.update(gpui_base::init);
-    let (root, cx) = cx.add_window_view(|_, cx| Root {
+    let (root, mut cx) = cx.add_window_view(|_, cx| Root {
         view: cx.new(|cx| TextViewState::markdown(source, cx).selectable(true)),
         width: WIDTH,
         height: 600.,
@@ -153,8 +153,8 @@ fn open_styled<'a>(
         extensions,
         style: Some(style),
     });
-    let view = root.read_with(cx, |root, _| root.view.clone());
-    settle(cx);
+    let view = root.read_with(&cx, |root, _| root.view.clone());
+    settle(&mut cx);
     Doc { root, view, cx }
 }
 
@@ -162,10 +162,11 @@ fn tall(scrollable: bool, format: SelectionFormat) -> (f32, bool, SelectionForma
     (600., scrollable, format)
 }
 
-impl Doc<'_> {
+impl Doc {
     fn rendered(&mut self) -> String {
-        self.view
-            .read_with(self.cx, |view, _| view.rendered_text().as_str().to_string())
+        self.view.read_with(&self.cx, |view, _| {
+            view.rendered_text().as_str().to_string()
+        })
     }
 
     fn range_of(&mut self, needle: &str) -> Range<usize> {
@@ -215,15 +216,15 @@ impl Doc<'_> {
     /// What highlighting `needle` paints.
     fn marked(&mut self, needle: &str) -> Vec<Bounds<Pixels>> {
         let range = self.range_of(needle);
-        self.view.update(self.cx, |view, cx| {
+        self.view.update(&mut self.cx, |view, cx| {
             view.set_range_highlights([RangeHighlight::new(range, MARK)], cx)
                 .unwrap();
         });
-        settle(self.cx);
+        settle(&mut self.cx);
         let marked = self.quads(MARK);
         self.view
-            .update(self.cx, |view, cx| view.clear_range_highlights(cx));
-        settle(self.cx);
+            .update(&mut self.cx, |view, cx| view.clear_range_highlights(cx));
+        settle(&mut self.cx);
         marked
     }
 
@@ -243,13 +244,13 @@ impl Doc<'_> {
     fn drag(&mut self, from: Point<Pixels>, to: Point<Pixels>) {
         self.cx
             .simulate_mouse_down(from, MouseButton::Left, Modifiers::default());
-        settle(self.cx);
+        settle(&mut self.cx);
         self.cx
             .simulate_mouse_move(to, MouseButton::Left, Modifiers::default());
-        settle(self.cx);
+        settle(&mut self.cx);
         self.cx
             .simulate_mouse_up(to, MouseButton::Left, Modifiers::default());
-        settle(self.cx);
+        settle(&mut self.cx);
     }
 
     /// What the app's copy reads, without writing to the clipboard.
@@ -264,50 +265,52 @@ impl Doc<'_> {
         self.drag(start, end);
         let forward = self.copied();
         self.cx.update(TextSelection::clear);
-        settle(self.cx);
+        settle(&mut self.cx);
         self.drag(end, start);
         assert_eq!(forward, self.copied(), "a drag copies the same both ways");
         self.cx.update(TextSelection::clear);
-        settle(self.cx);
+        settle(&mut self.cx);
         forward.trim_end().to_string()
     }
 
     fn select_all(&mut self) -> String {
-        self.view.update(self.cx, |view, cx| view.select_all(cx));
-        settle(self.cx);
+        self.view
+            .update(&mut self.cx, |view, cx| view.select_all(cx));
+        settle(&mut self.cx);
         self.copied()
     }
 
     fn reveal(&mut self, needle: &str) {
         let range = self.range_of(needle);
-        self.view
-            .update(self.cx, |view, cx| view.reveal_range(range, cx).unwrap());
-        settle(self.cx);
+        self.view.update(&mut self.cx, |view, cx| {
+            view.reveal_range(range, cx).unwrap()
+        });
+        settle(&mut self.cx);
     }
 
     fn viewport(&mut self) -> Bounds<Pixels> {
         self.view
-            .read_with(self.cx, |view, _| view.list_state().viewport_bounds())
+            .read_with(&self.cx, |view, _| view.list_state().viewport_bounds())
     }
 
     fn scroll_top(&mut self) -> ListOffset {
         self.view
-            .read_with(self.cx, |view, _| view.list_state().logical_scroll_top())
+            .read_with(&self.cx, |view, _| view.list_state().logical_scroll_top())
     }
 
     fn rows(&mut self) -> usize {
         self.view
-            .read_with(self.cx, |view, _| view.list_state().item_count())
+            .read_with(&self.cx, |view, _| view.list_state().item_count())
     }
 
     fn row_height(&mut self, row: usize) -> Pixels {
-        self.view.read_with(self.cx, |view, _| {
+        self.view.read_with(&self.cx, |view, _| {
             view.list_state().bounds_for_item(row).unwrap().size.height
         })
     }
 
     fn extent(&mut self) -> Pixels {
-        self.view.read_with(self.cx, |view, _| {
+        self.view.read_with(&self.cx, |view, _| {
             let list = view.list_state();
             list.max_offset_for_scrollbar().y + list.viewport_bounds().size.height
         })
@@ -448,7 +451,7 @@ fn highlights_and_source_positions_go_inside_and_across_the_edges(cx: &mut TestA
     let mut doc = open(source, tall(true, SelectionFormat::Plain), extensions(), cx);
     for needle in ["inside one", "inside two"] {
         let start = source.find(needle).unwrap();
-        let mapped = doc.view.read_with(doc.cx, |view, _| {
+        let mapped = doc.view.read_with(&doc.cx, |view, _| {
             view.rendered_text()
                 .range_for_source(start..start + needle.len())
         });
@@ -546,8 +549,9 @@ fn a_reveal_shows_a_custom_block_inside_a_surface_and_settles(cx: &mut TestAppCo
             cx,
         );
         let range = doc.range_of("target");
-        doc.view
-            .update(doc.cx, |view, cx| view.reveal_range(range, cx).unwrap());
+        doc.view.update(&mut doc.cx, |view, cx| {
+            view.reveal_range(range, cx).unwrap()
+        });
         let mut tops = Vec::new();
         for _ in 0..16 {
             doc.cx.update(|window, cx| window.draw(cx).clear(cx));
@@ -702,11 +706,11 @@ fn a_surface_wraps_to_the_view_and_remeasures_at_a_new_width(cx: &mut TestAppCon
     assert!(last.top() > doc.marked("w0")[0].bottom(), "the item wraps");
 
     let (wide, wide_extent) = (doc.row_height(0), doc.extent());
-    doc.root.update(doc.cx, |root, cx| {
+    doc.root.update(&mut doc.cx, |root, cx| {
         root.width = WIDTH / 2.;
         cx.notify();
     });
-    settle(doc.cx);
+    settle(&mut doc.cx);
     assert!(doc.row_height(0) > wide * 1.5);
     assert!(doc.extent() > wide_extent);
     assert_eq!(doc.quads(PANEL)[0].size.width, px(WIDTH / 2.));
@@ -742,8 +746,8 @@ fn a_stream_builds_what_a_whole_parse_does(cx: &mut TestAppContext) {
             let end = (at + chunk).min(source.len());
             let piece = source[at..end].to_string();
             doc.view
-                .update(doc.cx, |view, cx| view.push_str(&piece, cx));
-            settle(doc.cx);
+                .update(&mut doc.cx, |view, cx| view.push_str(&piece, cx));
+            settle(&mut doc.cx);
             at = end;
         }
         assert_eq!(doc.quads(PANEL).len(), 1, "chunk {chunk}");

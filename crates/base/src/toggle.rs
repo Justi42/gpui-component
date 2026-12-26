@@ -259,14 +259,10 @@ mod tests {
         cx: &mut TestAppContext,
         pressed: bool,
         disabled: bool,
-    ) -> (
-        &mut VisualTestContext,
-        Rc<RefCell<Vec<bool>>>,
-        Rc<Cell<usize>>,
-    ) {
+    ) -> (VisualTestContext, Rc<RefCell<Vec<bool>>>, Rc<Cell<usize>>) {
         let changes = Rc::new(RefCell::new(Vec::new()));
         let keyboard_changes = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let changes = changes.clone();
             let keyboard_changes = keyboard_changes.clone();
             move |_, _| Harness {
@@ -277,13 +273,13 @@ mod tests {
             }
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, changes, keyboard_changes)
+        (cx.clone(), changes, keyboard_changes)
     }
 
     #[gpui::test]
     fn pointer_requests_inverse_controlled_state_once(cx: &mut TestAppContext) {
         for (pressed, expected) in [(false, true), (true, false)] {
-            let (cx, changes, _) = harness(cx, pressed, false);
+            let (cx, changes, _) = &mut harness(cx, pressed, false);
             cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
             assert_eq!(changes.borrow().as_slice(), &[expected]);
         }
@@ -291,7 +287,7 @@ mod tests {
 
     #[gpui::test]
     fn enter_and_space_use_one_native_keyboard_click_each(cx: &mut TestAppContext) {
-        let (cx, changes, keyboard_changes) = harness(cx, false, false);
+        let (cx, changes, keyboard_changes) = &mut harness(cx, false, false);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         changes.borrow_mut().clear();
         cx.update(|window, cx| window.draw(cx).clear(cx));
@@ -311,7 +307,7 @@ mod tests {
 
     #[gpui::test]
     fn disabled_toggle_is_inert(cx: &mut TestAppContext) {
-        let (cx, changes, _) = harness(cx, false, true);
+        let (cx, changes, _) = &mut harness(cx, false, true);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         cx.simulate_keystrokes("enter space");
         assert!(changes.borrow().is_empty());
@@ -350,7 +346,7 @@ mod tests {
         }
 
         let captured = Arc::new(Mutex::new((None, None)));
-        let (_, context) = cx.add_window_view({
+        let (_, context) = &mut cx.add_window_view({
             let captured = captured.clone();
             move |_, _| AlignmentProbe(captured)
         });
@@ -450,7 +446,7 @@ mod tests {
         }
         let captured: Captured = Arc::new(Mutex::new(None));
         let result = captured.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| Probe(captured));
+        let (_, cx) = &mut cx.add_window_view(move |_, _| Probe(captured));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let (enabled, disabled) = result.lock().unwrap().take().unwrap();
         assert_eq!(enabled.role(), Role::Button);

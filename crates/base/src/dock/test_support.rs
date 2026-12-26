@@ -160,16 +160,12 @@ pub(crate) fn panel_id(panel: &Entity<TestPanel>, cx: &TestAppContext) -> PanelI
 
 /// Open a window holding one tab group over freshly built panels named
 /// `names`, with the first tab displayed.
-pub(crate) fn build_group<'a>(
+pub(crate) fn build_group(
     log: &Log,
     names: &[&'static str],
-    cx: &'a mut TestAppContext,
-) -> (
-    Entity<TabGroup>,
-    Vec<Entity<TestPanel>>,
-    &'a mut VisualTestContext,
-) {
-    let (group, cx) =
+    cx: &mut TestAppContext,
+) -> (Entity<TabGroup>, Vec<Entity<TestPanel>>, VisualTestContext) {
+    let (group, mut cx) =
         cx.add_window_view(|window, cx| TabGroup::new(NodeId::from_u64(1), window, cx));
 
     let names = names.to_vec();

@@ -560,7 +560,10 @@ fn reflow_keeps_a_visible_caret_without_undoing_manual_scroll(cx: &mut TestAppCo
     })
     .unwrap();
     for width in [240., 480.] {
-        cx.simulate_window_resize(handle.into(), size(px(width), px(480.)));
+        cx.platform()
+            .window(handle.into())
+            .expect("open window")
+            .simulate_resize(size(px(width), px(480.)));
         cx.update_window(handle.into(), |_, window, cx| {
             window.render_frame(cx);
             assert_eq!(text.read(cx).value(), value);
@@ -575,7 +578,10 @@ fn reflow_keeps_a_visible_caret_without_undoing_manual_scroll(cx: &mut TestAppCo
         assert_eq!(text.read(cx).scroll_offset().y, px(0.));
     })
     .unwrap();
-    cx.simulate_window_resize(handle.into(), size(px(320.), px(480.)));
+    cx.platform()
+        .window(handle.into())
+        .expect("open window")
+        .simulate_resize(size(px(320.), px(480.)));
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         assert_eq!(text.read(cx).scroll_offset().y, px(0.));
@@ -851,7 +857,11 @@ fn resizing_reflows_auto_grow_without_changing_text_or_caret(cx: &mut TestAppCon
             window.find(target(&text)).bounds().size
         })
         .unwrap();
-    cx.simulate_window_resize(handle.into(), size(px(240.), px(720.)));
+    cx.platform()
+        .window(handle.into())
+        .expect("open window")
+        .simulate_resize(size(px(240.), px(720.)));
+    cx.run_until_parked_with_frame();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         let narrow = window.find(target(&text)).bounds().size;
@@ -861,7 +871,11 @@ fn resizing_reflows_auto_grow_without_changing_text_or_caret(cx: &mut TestAppCon
         assert_eq!(text.read(cx).cursor(), value.len());
     })
     .unwrap();
-    cx.simulate_window_resize(handle.into(), size(px(480.), px(480.)));
+    cx.platform()
+        .window(handle.into())
+        .expect("open window")
+        .simulate_resize(size(px(480.), px(480.)));
+    cx.run_until_parked_with_frame();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         assert_eq!(window.find(target(&text)).bounds().size, initial);
@@ -1346,8 +1360,7 @@ fn dragging_beyond_viewport_autoscrolls_selection_and_release_stops_it(cx: &mut 
         .unwrap();
     cx.run_until_parked();
     for _ in 0..8 {
-        cx.background_executor
-            .advance_clock(std::time::Duration::from_millis(16));
+        cx.advance_clock(std::time::Duration::from_millis(16));
         cx.run_until_parked();
         cx.update_window(handle.into(), |_, window, cx| window.render_frame(cx))
             .unwrap();
@@ -1382,8 +1395,7 @@ fn dragging_beyond_viewport_autoscrolls_selection_and_release_stops_it(cx: &mut 
         })
         .unwrap();
     for _ in 0..4 {
-        cx.background_executor
-            .advance_clock(std::time::Duration::from_millis(16));
+        cx.advance_clock(std::time::Duration::from_millis(16));
         cx.run_until_parked();
         cx.update_window(handle.into(), |_, window, cx| {
             window.render_frame(cx);
@@ -1539,7 +1551,10 @@ fn cached_rows_support_host_preferred_height_shrink_and_internal_scroll(cx: &mut
         }
     })
     .unwrap();
-    cx.simulate_window_resize(handle.into(), size(px(480.), px(120.)));
+    cx.platform()
+        .window(handle.into())
+        .expect("open window")
+        .simulate_resize(size(px(480.), px(120.)));
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         assert!(window.find("preferred-rows").bounds().size.height <= px(120.));
@@ -1571,7 +1586,10 @@ fn cached_visual_rows_follow_unicode_wrapping_and_resize(cx: &mut TestAppContext
             rows
         })
         .unwrap();
-    cx.simulate_window_resize(handle.into(), size(px(240.), px(480.)));
+    cx.platform()
+        .window(handle.into())
+        .expect("open window")
+        .simulate_resize(size(px(240.), px(480.)));
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         assert!(text.read(cx).display_map().wrap_row_count() > initial);
@@ -1579,7 +1597,10 @@ fn cached_visual_rows_follow_unicode_wrapping_and_resize(cx: &mut TestAppContext
         assert_eq!(text.read(cx).cursor(), value.len());
     })
     .unwrap();
-    cx.simulate_window_resize(handle.into(), size(px(480.), px(480.)));
+    cx.platform()
+        .window(handle.into())
+        .expect("open window")
+        .simulate_resize(size(px(480.), px(480.)));
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         assert_eq!(text.read(cx).display_map().wrap_row_count(), initial);
@@ -1938,11 +1959,9 @@ fn assert_rows_fit(window: &mut Window, text: &Entity<TextareaState>, cx: &mut A
 }
 
 fn wide_styles_context() -> TestAppContext {
-    TestAppContext::build_with_text_system(
-        gpui_kit::TestDispatcher::new(0),
-        None,
-        std::sync::Arc::new(WideStyles),
-    )
+    TestAppContext::builder()
+        .with_text_system(std::sync::Arc::new(WideStyles))
+        .build()
 }
 
 fn bold() -> HighlightStyle {

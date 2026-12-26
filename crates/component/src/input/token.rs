@@ -174,7 +174,7 @@ mod tests {
         #[gpui::test]
         fn label_renders_outside_an_input(cx: &mut TestAppContext) {
             cx.update(crate::init);
-            let (_, cx) = cx.add_window_view(|_, _| Standalone);
+            let (_, cx) = &mut cx.add_window_view(|_, _| Standalone);
             cx.update(|window, cx| window.draw(cx).clear(cx));
             // One line of the surrounding text, unless the caller sets a height.
             assert_eq!(size(cx, "line").height, px(24.));

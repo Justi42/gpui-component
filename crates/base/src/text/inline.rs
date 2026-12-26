@@ -2382,7 +2382,7 @@ mod line_bounds_tests {
         test_draw::in_prepaint,
         test_fonts::{BODY, WideMonoTextSystem},
     };
-    use gpui::{AvailableSpace, TestApp, size};
+    use gpui::{AvailableSpace, size};
 
     /// The character walk this replaced, kept as the oracle: one box per
     /// character from `position_for_index`, unioned per row.
@@ -2433,7 +2433,7 @@ mod line_bounds_tests {
 
     #[test]
     fn row_walk_matches_the_character_walk() {
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
+        let mut app = WideMonoTextSystem::app();
         in_prepaint(&mut app, |window, cx| {
             let style = TextStyle {
                 font_family: BODY.into(),
@@ -2523,7 +2523,7 @@ mod row_selection_tests {
         test_draw::in_prepaint,
         test_fonts::{BODY, WideMonoTextSystem},
     };
-    use gpui::{AvailableSpace, TestApp, size};
+    use gpui::{AvailableSpace, size};
 
     /// The byte range each laid-out row holds, a row's trailing space included.
     fn rows(layout: &TextLayout) -> Vec<Range<usize>> {
@@ -2545,7 +2545,7 @@ mod row_selection_tests {
 
     #[test]
     fn dragging_across_a_row_selects_its_first_character() {
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
+        let mut app = WideMonoTextSystem::app();
         in_prepaint(&mut app, |window, cx| {
             let style = TextStyle {
                 font_family: BODY.into(),
@@ -2660,7 +2660,7 @@ mod row_selection_tests {
 
     #[test]
     fn row_projection_matches_the_character_walk() {
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
+        let mut app = WideMonoTextSystem::app();
         in_prepaint(&mut app, |window, cx| {
             let style = TextStyle {
                 font_family: BODY.into(),
@@ -2787,7 +2787,7 @@ mod range_highlight_tests {
         test_fonts::{BODY, WideMonoTextSystem},
     };
     use crate::text_selection::text_rows_extent;
-    use gpui::{AvailableSpace, TestApp, size};
+    use gpui::{AvailableSpace, size};
 
     /// Lays `text` out at `wrap_width` and returns the highlight boxes of
     /// `range` with rows aligned by `align`: the left and right edges past
@@ -2798,7 +2798,7 @@ mod range_highlight_tests {
         align: TextAlign,
         range: Range<usize>,
     ) -> Vec<(Pixels, Pixels, usize)> {
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
+        let mut app = WideMonoTextSystem::app();
         in_prepaint(&mut app, move |window, cx| {
             let style = TextStyle {
                 font_family: BODY.into(),
@@ -2844,7 +2844,7 @@ mod range_highlight_tests {
     /// places at the end of the row before it, holds no row the walk tests.
     #[test]
     fn text_rows_extent_matches_the_character_walk() {
-        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
+        let mut app = WideMonoTextSystem::app();
         in_prepaint(&mut app, |window, cx| {
             let style = TextStyle {
                 font_family: BODY.into(),
@@ -2971,7 +2971,9 @@ mod range_highlight_tests {
 /// run comes out visibly short.
 #[cfg(test)]
 pub(super) mod test_draw {
-    use gpui::{App, Context, IntoElement, Render, Styled as _, TestApp, Window, canvas, px};
+    use gpui::{
+        App, Context, IntoElement, Render, Styled as _, TestAppContext, Window, canvas, px,
+    };
     use std::{cell::RefCell, rc::Rc};
 
     struct Probe {
@@ -2999,19 +3001,19 @@ pub(super) mod test_draw {
     /// Measuring an inline object lays its GPUI element out through the
     /// window, which GPUI only permits while a frame is being drawn, so a test
     /// that builds a real element cannot call the measurement helpers straight
-    /// from `TestAppWindow::update`.
+    /// from `VisualTestContext::update`.
     pub(crate) fn in_prepaint<R: 'static>(
-        app: &mut TestApp,
+        app: &mut TestAppContext,
         f: impl FnOnce(&mut Window, &mut App) -> R + 'static,
     ) -> R {
         let slot: Rc<RefCell<Option<R>>> = Rc::new(RefCell::new(None));
         let out = slot.clone();
-        let mut window = app.open_window(|_, _| Probe {
+        let (_, mut cx) = app.add_window_view(|_, _| Probe {
             body: Some(Box::new(move |window, cx| {
                 *out.borrow_mut() = Some(f(window, cx));
             })),
         });
-        window.draw();
+        cx.update(|window, cx| window.draw(cx).clear(cx));
         let value = slot.borrow_mut().take();
         value.expect("prepaint probe did not run")
     }
@@ -3022,11 +3024,12 @@ pub(super) mod test_fonts {
     use gpui::{
         Bounds, DevicePixels, Font, FontId, FontMetrics, FontRun, FontWeight, GlyphId, LineLayout,
         Pixels, PlatformTextSystem, RenderGlyphParams, ShapedGlyph, ShapedRun, Size,
-        TextRenderingMode, point, px, size,
+        TestAppContext, TextRenderingMode, point, px, size,
     };
     use std::{
         borrow::Cow,
         cell::{Cell, RefCell},
+        sync::Arc,
     };
 
     use super::InlineHighlight;
@@ -3057,6 +3060,13 @@ pub(super) mod test_fonts {
     pub(crate) struct WideMonoTextSystem;
 
     impl WideMonoTextSystem {
+        /// A test app that shapes text with this system.
+        pub(crate) fn app() -> TestAppContext {
+            TestAppContext::builder()
+                .with_text_system(Arc::new(Self))
+                .build()
+        }
+
         /// Advance of one glyph in `font_id`, in em units.
         fn advance_units(font_id: FontId) -> f32 {
             match font_id {
@@ -3687,7 +3697,7 @@ mod retained_layout_tests {
         cx: &mut TestAppContext,
     ) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, cx| Twice {
+        let (_, cx) = &mut cx.add_window_view(|_, cx| Twice {
             state: cx
                 .new(|cx| TextViewState::markdown("First paragraph.\n\nSecond **paragraph**.", cx)),
         });
@@ -3800,7 +3810,7 @@ mod retained_layout_tests {
         });
         assert_eq!(RETAINED_LAYOUTS.with(|layouts| layouts.borrow().len()), 1);
 
-        cx.background_executor
+        cx.background_executor()
             .spawn(async move { drop(state) })
             .detach();
         cx.run_until_parked();
@@ -3825,7 +3835,7 @@ mod retained_layout_tests {
     #[gpui::test]
     fn inline_flow_fragments_keep_their_layouts_across_frames(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, cx| Once {
+        let (_, cx) = &mut cx.add_window_view(|_, cx| Once {
             state: cx.new(|cx| TextViewState::markdown("Call `foo` now.", cx)),
         });
         cx.run_until_parked();
@@ -3857,7 +3867,7 @@ mod retained_layout_tests {
     fn shortening_an_inline_flow_releases_obsolete_fragment_layouts(cx: &mut TestAppContext) {
         cx.update(crate::init);
         let source = "word `code` ".repeat(100);
-        let (view, cx) = cx.add_window_view(|_, cx| Once {
+        let (view, cx) = &mut cx.add_window_view(|_, cx| Once {
             state: cx.new(|cx| TextViewState::markdown(&source, cx)),
         });
         cx.run_until_parked();
@@ -3895,7 +3905,7 @@ mod retained_layout_tests {
             .map(|index| format!("Paragraph {index} of the old document."))
             .collect::<Vec<_>>()
             .join("\n\n");
-        let (view, cx) = cx.add_window_view(|_, cx| Once {
+        let (view, cx) = &mut cx.add_window_view(|_, cx| Once {
             state: cx.new(|cx| TextViewState::markdown(&paragraphs, cx)),
         });
         cx.run_until_parked();
@@ -3953,7 +3963,7 @@ mod retained_layout_tests {
             .map(|index| format!("Paragraph {index} of the closed document."))
             .collect::<Vec<_>>()
             .join("\n\n");
-        let (view, cx) = cx.add_window_view(|_, cx| Removable {
+        let (view, cx) = &mut cx.add_window_view(|_, cx| Removable {
             state: Some(cx.new(|cx| TextViewState::markdown(&paragraphs, cx))),
         });
         cx.run_until_parked();
@@ -4117,7 +4127,7 @@ mod uniform_list_tests {
 
     fn check(in_list: bool, cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|_, cx| Rows {
+        let (view, cx) = &mut cx.add_window_view(|_, cx| Rows {
             date: cx.new(|cx| TextViewState::markdown("12/04/2026", cx)),
             notes: cx.new(|cx| TextViewState::markdown("Hello World", cx)),
             in_list,
@@ -4188,7 +4198,7 @@ mod text_cursor_tests {
     #[gpui::test]
     fn the_text_cursor_shows_over_the_text_only(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (root, cx) = cx.add_window_view(|_, cx| {
+        let (root, cx) = &mut cx.add_window_view(|_, cx| {
             Root(cx.new(|cx| TextViewState::markdown("short words here", cx)))
         });
         let cx: &mut VisualTestContext = cx;
@@ -4212,7 +4222,7 @@ mod text_cursor_tests {
     fn the_text_cursor_stays_over_blank_space_during_a_drag(cx: &mut TestAppContext) {
         use gpui::{Modifiers, MouseButton, point};
         cx.update(crate::init);
-        let (root, cx) = cx.add_window_view(|_, cx| {
+        let (root, cx) = &mut cx.add_window_view(|_, cx| {
             Root(cx.new(|cx| TextViewState::markdown("short words here", cx)))
         });
         let cx: &mut VisualTestContext = cx;

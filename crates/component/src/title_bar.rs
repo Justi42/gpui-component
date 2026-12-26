@@ -478,6 +478,12 @@ impl RenderOnce for TitleBar {
         } else {
             px(0.)
         };
+        // macOS hides the traffic lights in fullscreen, so nothing to clear there.
+        let left_padding = if is_macos && window.is_fullscreen() {
+            px(0.)
+        } else {
+            TITLE_BAR_LEFT_PADDING
+        };
         let end_corner = if is_linux || !is_rtl {
             Corners {
                 top_right: radii.top_right,
@@ -504,9 +510,9 @@ impl RenderOnce for TitleBar {
                     if is_linux {
                         this.pl(TITLE_BAR_LEFT_PADDING)
                     } else if is_macos && is_rtl {
-                        this.pl(TITLE_BAR_LEFT_PADDING).pr(fullscreen_inset)
+                        this.pl(left_padding).pr(fullscreen_inset)
                     } else if is_macos {
-                        this.pl(TITLE_BAR_LEFT_PADDING + fullscreen_inset)
+                        this.pl(left_padding + fullscreen_inset)
                     } else {
                         this.ps(TITLE_BAR_LEFT_PADDING + fullscreen_inset, cx)
                     }
@@ -627,8 +633,8 @@ impl RenderOnce for TitleBar {
 mod tests {
     use super::*;
     use gpui::{
-        AppContext as _, Modifiers, Rgba, TestAppContext, VisualTestContext, linear_color_stop,
-        linear_gradient, point, px,
+        AppContext as _, Modifiers, Rgba, TestAppContext, TestForegroundExecutorExt as _,
+        VisualTestContext, linear_color_stop, linear_gradient, point, px,
     };
     use std::cell::Cell;
 
@@ -729,14 +735,15 @@ mod tests {
         cx.update(|_, cx| assert!(crate::GlobalState::is_text_selection_suppressed(cx)));
     }
 
-    /// The test platform's `start_window_move` is `unimplemented!()`, so a
-    /// press on the bar itself still reaching it shows up as this panic.
     #[gpui::test]
-    #[should_panic(expected = "not implemented")]
     fn a_press_on_the_bar_itself_still_moves_the_window(cx: &mut TestAppContext) {
         let (mut cx, _) = open(cx);
         let button = cx.debug_bounds(BUTTON).expect("the button is drawn");
+        let handle = cx.update(|window, _| window.window_handle());
+        let window = cx.platform().window(handle).expect("open window");
+        assert_eq!(window.window_move_count(), 0);
         click_with_drift(&mut cx, point(button.left() - px(100.), button.center().y));
+        assert_eq!(window.window_move_count(), 1);
     }
 
     const CONTENT: &str = "title-bar-content";
@@ -870,7 +877,12 @@ mod tests {
         assert_eq!(content_start(&mut cx), TITLE_BAR_LEFT_PADDING);
         enter_fullscreen(&mut cx);
         let inset = cx.update(|window, _| rems(0.75).to_pixels(window.rem_size()));
-        assert_eq!(content_start(&mut cx), TITLE_BAR_LEFT_PADDING + inset);
+        let padding = if cfg!(target_os = "macos") {
+            px(0.)
+        } else {
+            TITLE_BAR_LEFT_PADDING
+        };
+        assert_eq!(content_start(&mut cx), padding + inset);
     }
 
     /// Linux lays the title bar out physically: the start controls stay on the

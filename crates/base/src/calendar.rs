@@ -145,6 +145,25 @@ pub enum CalendarView {
     Month,
     Year,
 }
+
+/// The finest level a calendar selects. Finer components are floored to the 1st / January.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Granularity {
+    #[default]
+    Day,
+    Month,
+    Year,
+}
+
+impl Granularity {
+    fn view(self) -> CalendarView {
+        match self {
+            Self::Day => CalendarView::Day,
+            Self::Month => CalendarView::Month,
+            Self::Year => CalendarView::Year,
+        }
+    }
+}
 impl CalendarView {
     pub fn is_day(self) -> bool {
         self == Self::Day
@@ -183,6 +202,7 @@ pub struct CalendarState {
     time_zone: Option<TimeZone>,
     /// Day the keyboard cursor sits on (single tab stop, ARIA grid style).
     focused_day: Option<civil::Date>,
+    granularity: Granularity,
 }
 
 impl CalendarState {
@@ -200,6 +220,7 @@ impl CalendarState {
             disabled_matcher: None,
             time_zone: None,
             focused_day: None,
+            granularity: Granularity::Day,
         }
         .year_range((i32::from(today.year()) - 50, i32::from(today.year()) + 50))
     }
@@ -424,11 +445,41 @@ impl CalendarState {
     }
     pub fn select_month(&mut self, month: u8) {
         self.current_month = month;
-        self.view = CalendarView::Day;
+        self.view = self.granularity.view();
     }
     pub fn select_year(&mut self, year: i32) {
         self.current_year = year;
-        self.view = CalendarView::Day;
+        self.view = self.granularity.view();
+    }
+    pub fn granularity(&self) -> Granularity {
+        self.granularity
+    }
+    pub fn set_granularity(&mut self, granularity: Granularity, cx: &mut Context<Self>) {
+        self.granularity = granularity;
+        self.view = granularity.view();
+        cx.notify();
+    }
+    fn activate_month(&mut self, month: u8, cx: &mut Context<Self>) {
+        self.select_month(month);
+        if self.granularity == Granularity::Month {
+            self.activate_floored(month as i8, cx);
+        }
+        cx.notify();
+    }
+    fn activate_year(&mut self, year: i32, cx: &mut Context<Self>) {
+        self.select_year(year);
+        if self.granularity == Granularity::Year {
+            self.activate_floored(1, cx);
+        }
+        cx.notify();
+    }
+    fn activate_floored(&mut self, month: i8, cx: &mut Context<Self>) {
+        let date = i16::try_from(self.current_year)
+            .ok()
+            .and_then(|year| civil::Date::new(year, month, 1).ok());
+        if let Some(date) = date {
+            self.activate_date(date, cx);
+        }
     }
 }
 impl CalendarState {
@@ -828,7 +879,7 @@ impl RenderOnce for Calendar {
                                     _ => CalendarView::Year,
                                 }
                             {
-                                CalendarView::Day
+                                s.granularity.view()
                             } else {
                                 match kind {
                                     CalendarItemKind::MonthToggle => CalendarView::Month,
@@ -950,8 +1001,7 @@ impl RenderOnce for Calendar {
                     .with_label((self.label)(st.kind(), month as i32))
                     .on_click(move |_, _, cx| {
                         entity.update(cx, |s, cx| {
-                            s.select_month(month);
-                            cx.notify();
+                            s.activate_month(month, cx);
                         })
                     });
                 body = body.child((self.item)(item, st, window, cx));
@@ -966,8 +1016,7 @@ impl RenderOnce for Calendar {
                     .with_label((self.label)(st.kind(), year))
                     .on_click(move |_, _, cx| {
                         entity.update(cx, |s, cx| {
-                            s.select_year(year);
-                            cx.notify();
+                            s.activate_year(year, cx);
                         })
                     });
                 body = body.child((self.item)(item, st, window, cx));
@@ -1042,7 +1091,7 @@ mod tests {
 
     #[gpui::test]
     fn calendar_keyboard_moves_pages_and_selects(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = cx.add_window_view(|window, cx| CalendarState::new(window, cx));
+        let (state, cx) = &mut cx.add_window_view(|window, cx| CalendarState::new(window, cx));
         cx.update(|_, cx| {
             state.update(cx, |s, cx| {
                 s.apply_date(Date::Single(Some(civil::date(2026, 1, 30))));
@@ -1073,7 +1122,7 @@ mod tests {
 
     #[gpui::test]
     fn calendar_arrow_keys_follow_the_mirrored_week_in_rtl(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = cx.add_window_view(|window, cx| CalendarState::new(window, cx));
+        let (state, cx) = &mut cx.add_window_view(|window, cx| CalendarState::new(window, cx));
         cx.update(|_, cx| {
             LayoutDirection::Rtl.set_global(cx);
             state.update(cx, |s, cx| {
@@ -1115,7 +1164,7 @@ mod tests {
                 })
             }
         }
-        let (view, cx) = cx.add_window_view(|window, cx| Names {
+        let (view, cx) = &mut cx.add_window_view(|window, cx| Names {
             calendar: cx.new(|cx| CalendarState::new(window, cx)),
             labels: Rc::new(RefCell::new(Vec::new())),
         });
@@ -1176,7 +1225,7 @@ mod tests {
     }
     #[gpui::test]
     fn today_follows_the_system_clock(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = cx.add_window_view(CalendarState::new);
+        let (state, cx) = &mut cx.add_window_view(CalendarState::new);
         // `today` is read from the clock rather than stored when the state is
         // created, so a calendar kept open past midnight marks the new day.
         let before = jiff::ZonedDateTime::now().date();
@@ -1187,7 +1236,7 @@ mod tests {
 
     #[gpui::test]
     fn today_follows_the_time_zone(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = cx.add_window_view(CalendarState::new);
+        let (state, cx) = &mut cx.add_window_view(CalendarState::new);
         // Fourteen hours ahead of UTC and twelve behind: 26 hours apart, so
         // never on the same date, whatever the system's zone.
         let zones = [
@@ -1366,7 +1415,7 @@ mod tests {
                 [CalendarItemKind::YearToggle, CalendarItemKind::MonthToggle],
             ),
         ] {
-            let (view, cx) = cx.add_window_view(|window, cx| Header {
+            let (view, cx) = &mut cx.add_window_view(|window, cx| Header {
                 calendar: cx.new(|cx| CalendarState::new(window, cx)),
                 year_first,
                 toggles: Rc::new(RefCell::new(Vec::new())),
@@ -1404,6 +1453,27 @@ mod tests {
         });
     }
 
+    #[gpui::test]
+    fn coarse_granularity_selects_floored_dates_and_never_shows_days(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let s = state(cx, Date::Single(None));
+        s.update(cx, |s, cx| {
+            s.set_granularity(Granularity::Month, cx);
+            assert_eq!(s.view(), CalendarView::Month);
+            s.set_view(CalendarView::Year);
+            s.activate_year(2010, cx);
+            assert_eq!(s.view(), CalendarView::Month);
+            assert_eq!(s.date(), Date::Single(None));
+            s.activate_month(11, cx);
+            assert_eq!(s.date(), Date::Single(Some(civil::date(2010, 11, 1))));
+
+            s.set_granularity(Granularity::Year, cx);
+            s.activate_year(2032, cx);
+            assert_eq!(s.date(), Date::Single(Some(civil::date(2032, 1, 1))));
+        });
+    }
+
     #[test]
     fn picker_views_use_stable_grid_layouts() {
         assert_eq!(picker_grid_layout(CalendarView::Month), Some((3, 4.)));
@@ -1428,7 +1498,7 @@ mod tests {
 
     #[gpui::test]
     fn activation_emits_only_for_complete_enabled_values(cx: &mut gpui::TestAppContext) {
-        let (harness, _) = cx.add_window_view(EventHarness::new);
+        let (harness, _) = &mut cx.add_window_view(EventHarness::new);
         let s = harness.read_with(cx, |h, _| h.calendar.clone());
         s.update(cx, |s, _| s.date = Date::Range(None, None));
         let start = civil::date(2025, 4, 4);
@@ -1488,7 +1558,7 @@ mod tests {
     #[gpui::test]
     fn a_disabled_calendar_item_marks_its_node_disabled(cx: &mut gpui::TestAppContext) {
         let nodes = std::rc::Rc::default();
-        let (_, view) = cx.add_window_view({
+        let (_, view) = &mut cx.add_window_view({
             let nodes = std::rc::Rc::clone(&nodes);
             move |_, _| DisabledItemProbe { nodes }
         });

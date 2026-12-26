@@ -468,6 +468,17 @@ impl SelectionModel {
         if !self.is_multiple() {
             return self.select_only(row, source);
         }
+        self.toggle_in_place(row, source);
+        let key = self.key_of(row, source);
+        self.set_endpoints(row, key);
+        true
+    }
+
+    /// Flips `row` and leaves the anchor and lead where they are.
+    pub fn toggle_in_place(&mut self, row: usize, source: &impl SelectionSource) -> bool {
+        if !self.is_multiple() {
+            return self.select_only(row, source);
+        }
         self.total = source.row_count();
         self.commit_range();
         let key = self.key_of(row, source);
@@ -482,10 +493,9 @@ impl SelectionModel {
             }
             Storage::Keys(selection) => {
                 let selected = !selection.base.contains(&key);
-                selection.set_selected(key.clone(), selected);
+                selection.set_selected(key, selected);
             }
         }
-        self.set_endpoints(row, key);
         true
     }
 

@@ -409,38 +409,32 @@ mod interaction_tests {
         use gpui::AppContext as _;
 
         cx.update(crate::init);
-        let (probe, mut cx) = cx.add_window_view(|window, cx| Probe {
+        let (probe, cx) = &mut cx.add_window_view(|window, cx| Probe {
             state: cx.new(|cx| InputState::new(window, cx).default_value("3")),
             show_stepper: true,
         });
         let state = probe.read_with(cx, |probe, _| probe.state.clone());
-        draw(&mut cx);
+        draw(cx);
 
         for id in ["decrement", "increment"] {
-            assert!(
-                button(&mut cx, id).is_some(),
-                "{id} should exist by default"
-            );
+            assert!(button(cx, id).is_some(), "{id} should exist by default");
         }
 
         probe.update(cx, |probe, cx| {
             probe.show_stepper = false;
             cx.notify();
         });
-        draw(&mut cx);
+        draw(cx);
 
         for id in ["decrement", "increment"] {
-            assert!(
-                button(&mut cx, id).is_none(),
-                "{id} should not be constructed"
-            );
+            assert!(button(cx, id).is_none(), "{id} should not be constructed");
         }
 
         cx.update(|window, cx| {
             state.update(cx, |state, cx| state.focus(window, cx));
         });
         cx.simulate_keystrokes("up");
-        draw(&mut cx);
+        draw(cx);
         assert_eq!(
             state.read_with(cx, |state, _| state.value().to_string()),
             "4"
@@ -466,7 +460,7 @@ mod interaction_tests {
         }
 
         cx.update(crate::init);
-        let (probe, mut cx) = cx.add_window_view(|window, cx| Probe {
+        let (probe, cx) = &mut cx.add_window_view(|window, cx| Probe {
             state: cx.new(|cx| {
                 InputState::new(window, cx)
                     .default_value("10")
@@ -476,34 +470,34 @@ mod interaction_tests {
             show_stepper: true,
         });
         let state = probe.read_with(cx, |probe, _| probe.state.clone());
-        draw(&mut cx);
+        draw(cx);
 
         // At `max`, only the increment button is disabled, and pressing it
         // does nothing.
-        assert!(disabled(&mut cx, "increment"));
-        assert!(!disabled(&mut cx, "decrement"));
-        click(&mut cx, "increment");
+        assert!(disabled(cx, "increment"));
+        assert!(!disabled(cx, "decrement"));
+        click(cx, "increment");
         assert_eq!(
             state.read_with(cx, |state, _| state.value().to_string()),
             "10"
         );
 
         // Stepping down leaves the bound.
-        click(&mut cx, "decrement");
+        click(cx, "decrement");
         assert_eq!(
             state.read_with(cx, |state, _| state.value().to_string()),
             "9"
         );
-        assert!(!disabled(&mut cx, "increment"));
-        assert!(!disabled(&mut cx, "decrement"));
+        assert!(!disabled(cx, "increment"));
+        assert!(!disabled(cx, "decrement"));
 
         // A value set from outside reaches `min`.
         cx.update(|window, cx| {
             state.update(cx, |state, cx| state.set_value("0", window, cx));
         });
-        draw(&mut cx);
-        assert!(disabled(&mut cx, "decrement"));
-        assert!(!disabled(&mut cx, "increment"));
+        draw(cx);
+        assert!(disabled(cx, "decrement"));
+        assert!(!disabled(cx, "increment"));
 
         // Moving the bounds notifies, so the buttons re-render.
         let notified = Rc::new(Cell::new(0));
@@ -517,23 +511,23 @@ mod interaction_tests {
                 state.set_max(Some(0.), window, cx);
             });
         });
-        draw(&mut cx);
+        draw(cx);
         assert!(notified.get() > 0);
-        assert!(!disabled(&mut cx, "decrement"));
-        assert!(disabled(&mut cx, "increment"));
+        assert!(!disabled(cx, "decrement"));
+        assert!(disabled(cx, "increment"));
 
         // Keyboard stepping updates them as well.
         cx.update(|window, cx| {
             state.update(cx, |state, cx| state.focus(window, cx));
         });
         cx.simulate_keystrokes("down down down down down");
-        draw(&mut cx);
+        draw(cx);
         assert_eq!(
             state.read_with(cx, |state, _| state.value().to_string()),
             "-5"
         );
-        assert!(disabled(&mut cx, "decrement"));
-        assert!(!disabled(&mut cx, "increment"));
+        assert!(disabled(cx, "decrement"));
+        assert!(!disabled(cx, "increment"));
     }
 
     /// With a `min`, an empty value has nothing to decrement: the decrement
@@ -559,44 +553,44 @@ mod interaction_tests {
         }
 
         cx.update(crate::init);
-        let (probe, mut cx) = cx.add_window_view(|window, cx| Probe {
+        let (probe, cx) = &mut cx.add_window_view(|window, cx| Probe {
             state: cx.new(|cx| InputState::new(window, cx).min(0.)),
             show_stepper: true,
         });
         let state = probe.read_with(cx, |probe, _| probe.state.clone());
-        draw(&mut cx);
+        draw(cx);
 
-        assert!(disabled(&mut cx, "decrement"));
-        assert!(!disabled(&mut cx, "increment"));
-        click(&mut cx, "decrement");
-        assert_eq!(value(&mut cx, &state), "");
+        assert!(disabled(cx, "decrement"));
+        assert!(!disabled(cx, "increment"));
+        click(cx, "decrement");
+        assert_eq!(value(cx, &state), "");
 
         cx.update(|window, cx| {
             state.update(cx, |state, cx| state.focus(window, cx));
         });
         cx.simulate_keystrokes("down");
-        draw(&mut cx);
-        assert_eq!(value(&mut cx, &state), "");
+        draw(cx);
+        assert_eq!(value(cx, &state), "");
 
-        click(&mut cx, "increment");
-        assert_eq!(value(&mut cx, &state), "1");
-        assert!(!disabled(&mut cx, "decrement"));
+        click(cx, "increment");
+        assert_eq!(value(cx, &state), "1");
+        assert!(!disabled(cx, "decrement"));
 
         // Clearing the value disables the decrement button again.
         cx.update(|window, cx| {
             state.update(cx, |state, cx| state.set_value("", window, cx));
         });
-        draw(&mut cx);
-        assert!(disabled(&mut cx, "decrement"));
+        draw(cx);
+        assert!(disabled(cx, "decrement"));
 
         // Without a `min`, an empty value steps down as before.
         cx.update(|window, cx| {
             state.update(cx, |state, cx| state.set_min(None, window, cx));
         });
-        draw(&mut cx);
-        assert!(!disabled(&mut cx, "decrement"));
-        click(&mut cx, "decrement");
-        assert_eq!(value(&mut cx, &state), "-1");
+        draw(cx);
+        assert!(!disabled(cx, "decrement"));
+        click(cx, "decrement");
+        assert_eq!(value(cx, &state), "-1");
     }
 
     /// The frame does not track the editor's focus handle (#3873: two painted
@@ -608,7 +602,7 @@ mod interaction_tests {
         use gpui::{AppContext as _, Modifiers, MouseButton};
 
         cx.update(crate::init);
-        let (probe, mut cx) = cx.add_window_view(|window, cx| Probe {
+        let (probe, cx) = &mut cx.add_window_view(|window, cx| Probe {
             state: cx.new(|cx| InputState::new(window, cx).default_value("3")),
             show_stepper: true,
         });
@@ -616,9 +610,9 @@ mod interaction_tests {
         cx.update(|window, cx| {
             state.update(cx, |state, cx| state.focus(window, cx));
         });
-        draw(&mut cx);
+        draw(cx);
 
-        let center = button(&mut cx, "increment").unwrap().bounds().center();
+        let center = button(cx, "increment").unwrap().bounds().center();
         cx.simulate_mouse_move(center, None, Modifiers::default());
         cx.simulate_mouse_down(center, MouseButton::Left, Modifiers::default());
         cx.update(|window, cx| {
@@ -628,14 +622,14 @@ mod interaction_tests {
             );
         });
         cx.simulate_mouse_up(center, MouseButton::Left, Modifiers::default());
-        draw(&mut cx);
+        draw(cx);
         cx.update(|window, cx| {
             assert!(state.read(cx).focus_handle(cx).is_focused(window));
             assert_eq!(state.read(cx).value(), "4");
         });
 
         cx.simulate_keystrokes("up up down");
-        draw(&mut cx);
+        draw(cx);
         assert_eq!(
             state.read_with(cx, |state, _| state.value().to_string()),
             "5"

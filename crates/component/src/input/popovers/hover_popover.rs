@@ -349,7 +349,10 @@ impl Element for PopoverSurface {
 
 #[cfg(all(test, feature = "test-support"))]
 mod tests {
-    use gpui::{MouseButton, TestAppContext, VisualTestContext, WindowBounds, WindowOptions, size};
+    use gpui::{
+        MouseButton, TestAppContext, TestForegroundExecutorExt as _, VisualTestContext,
+        WindowBounds, WindowOptions, size,
+    };
     use lsp_types::{Hover, HoverContents, MarkedString};
 
     use super::*;

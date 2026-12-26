@@ -553,10 +553,10 @@ mod tests {
 
     use gpui::{
         AnyElement, App, AppContext as _, Axis, Bounds, Context, DragMoveEvent, Empty, FocusHandle,
-        InteractiveElement as _, IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
-        ParentElement as _, Pixels, Render, StatefulInteractiveElement as _, Styled as _,
-        TestAppContext, VisualTestContext, Window, deferred, div, hsla, point,
-        prelude::FluentBuilder as _, px,
+        InputEvent as _, InteractiveElement as _, IntoElement, Modifiers, MouseButton,
+        MouseDownEvent, MouseUpEvent, ParentElement as _, Pixels, Render,
+        StatefulInteractiveElement as _, Styled as _, TestAppContext, VisualTestContext, Window,
+        deferred, div, hsla, point, prelude::FluentBuilder as _, px,
     };
 
     use super::{
@@ -662,7 +662,7 @@ mod tests {
 
         let state = Rc::new(Cell::new(Idle));
         let renders = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view(|_, cx| CachedPair {
+        let (_, cx) = &mut cx.add_window_view(|_, cx| CachedPair {
             handle: cx.new(|_| HandleView(state.clone())).into(),
             sibling: cx.new(|_| Sibling(renders.clone())).into(),
         });
@@ -673,6 +673,8 @@ mod tests {
         };
         let edge = point(px(198.), px(50.));
         let outside = point(px(250.), px(50.));
+        // Entering the window redraws all of it.
+        cx.simulate_mouse_move(outside, None, Modifiers::default());
         assert!(draw(cx, Idle) > 0);
         assert_eq!(draw(cx, Idle), 0);
 
@@ -693,7 +695,10 @@ mod tests {
         assert_eq!(draw(cx, Idle), 0);
         cx.simulate_mouse_down(edge, MouseButton::Left, Modifiers::default());
         assert_eq!(draw(cx, Pressed), 0);
-        cx.simulate_event(gpui::MouseExitEvent::default());
+        // Dispatched directly: a simulated exit also redraws the whole window.
+        cx.update(|window, cx| {
+            window.dispatch_event(gpui::MouseExitEvent::default().to_platform_input(), cx)
+        });
         assert_eq!(draw(cx, Idle), 0);
     }
 
@@ -762,7 +767,7 @@ mod tests {
 
     fn draw_hugging(cx: &mut TestAppContext, axis: Axis, edge: HandleEdge) -> Rc<Probe> {
         let probe = Rc::new(Probe::default());
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let probe = probe.clone();
             move |_, _| HuggingHarness { axis, edge, probe }
         });
@@ -1013,7 +1018,7 @@ mod tests {
     #[gpui::test]
     fn a_callers_listeners_reach_the_band(cx: &mut TestAppContext) {
         let heard = Rc::new(Heard::default());
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let heard = heard.clone();
             move |_, _| CallerHarness { heard }
         });
@@ -1177,7 +1182,7 @@ mod tests {
                 )
             });
         let show_overlay = Rc::new(Cell::new(false));
-        let (view, cx) = cx.add_window_view({
+        let (view, cx) = &mut cx.add_window_view({
             let show_overlay = show_overlay.clone();
             let workbench_focus = workbench_focus.clone();
             let left_panel_focus = left_panel_focus.clone();

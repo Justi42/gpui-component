@@ -408,7 +408,7 @@ mod tests {
                 .masked(true);
             assert!(label.measure_highlights(&label.full_text(), cx).is_none());
         });
-        let (_, cx) = cx.add_window_view(|_, _| MaskedLabels);
+        let (_, cx) = &mut cx.add_window_view(|_, _| MaskedLabels);
         cx.update(|window, cx| crate::test_redraw(window, cx));
     }
 
@@ -435,7 +435,7 @@ mod tests {
             }
         }
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| Labels);
+        let (_, cx) = &mut cx.add_window_view(|_, _| Labels);
         // Root starts each frame; this window has none.
         cx.update(|window, cx| {
             gpui_base::test_support::begin_frame(window);

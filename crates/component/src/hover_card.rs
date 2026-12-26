@@ -212,7 +212,7 @@ mod tests {
     #[gpui::test]
     fn trigger_style_is_applied_to_the_trigger_container(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
-        let (view, cx) = cx.add_window_view(|_, _| TriggerStyleHarness { styled: false });
+        let (view, cx) = &mut cx.add_window_view(|_, _| TriggerStyleHarness { styled: false });
         cx.update(|window, cx| window.draw(cx).clear(cx));
         cx.simulate_mouse_move(point(px(110.), px(110.)), None, Default::default());
         cx.run_until_parked();

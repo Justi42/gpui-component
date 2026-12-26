@@ -1158,8 +1158,7 @@ mod tests {
     /// Drive the dismiss animation timer + propagate the resulting `DismissEvent`
     /// so that closed notifications are removed from the list.
     fn flush_dismiss(cx: &mut VisualTestContext) {
-        cx.background_executor
-            .advance_clock(NOTIFICATION_EXIT_DURATION + Duration::from_millis(50));
+        cx.advance_clock(NOTIFICATION_EXIT_DURATION + Duration::from_millis(50));
         cx.run_until_parked();
     }
 
@@ -1230,7 +1229,7 @@ mod tests {
     #[gpui::test]
     fn stack_element_id_survives_other_placements_disappearing(cx: &mut TestAppContext) {
         cx.update(|cx| cx.set_global(Theme::default()));
-        let (root, cx) = cx.add_window_view(|window, cx| TestRoot {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| TestRoot {
             list: cx.new(|cx| NotificationList::new(window, cx)),
             other_focus: cx.focus_handle(),
         });
@@ -1276,7 +1275,7 @@ mod tests {
     #[gpui::test]
     fn per_notification_placement_stacks_by_anchor(cx: &mut TestAppContext) {
         cx.update(|cx| cx.set_global(Theme::default()));
-        let (root, cx) = cx.add_window_view(|window, cx| TestRoot {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| TestRoot {
             list: cx.new(|cx| NotificationList::new(window, cx)),
             other_focus: cx.focus_handle(),
         });
@@ -1324,7 +1323,7 @@ mod tests {
     #[gpui::test]
     fn closing_toast_stays_mounted_until_its_transition_finishes(cx: &mut TestAppContext) {
         cx.update(|cx| cx.set_global(Theme::default()));
-        let (root, cx) = cx.add_window_view(|window, cx| TestRoot {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| TestRoot {
             list: cx.new(|cx| NotificationList::new(window, cx)),
             other_focus: cx.focus_handle(),
         });
@@ -1342,13 +1341,11 @@ mod tests {
             list.close(TypeId::of::<FooKind>(), window, cx);
         });
 
-        cx.background_executor
-            .advance_clock(NOTIFICATION_EXIT_DURATION - Duration::from_millis(1));
+        cx.advance_clock(NOTIFICATION_EXIT_DURATION - Duration::from_millis(1));
         cx.run_until_parked();
         assert_eq!(ids(&list, cx).len(), 1);
 
-        cx.background_executor
-            .advance_clock(Duration::from_millis(1));
+        cx.advance_clock(Duration::from_millis(1));
         cx.run_until_parked();
         assert!(ids(&list, cx).is_empty());
     }
@@ -1356,7 +1353,7 @@ mod tests {
     #[gpui::test]
     fn lifecycle_clock_runs_only_while_a_notification_is_mounted(cx: &mut TestAppContext) {
         cx.update(|cx| cx.set_global(Theme::default()));
-        let (root, cx) = cx.add_window_view(|window, cx| TestRoot {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| TestRoot {
             list: cx.new(|cx| NotificationList::new(window, cx)),
             other_focus: cx.focus_handle(),
         });
@@ -1364,7 +1361,7 @@ mod tests {
         let list = root.read_with(cx, |root, _| root.list.clone());
 
         // A list that has never shown anything arms no timer.
-        cx.background_executor.advance_clock(Duration::from_secs(1));
+        cx.advance_clock(Duration::from_secs(1));
         cx.run_until_parked();
         assert!(!list.read_with(cx, |list, _| list.is_advancing));
 
@@ -1374,8 +1371,7 @@ mod tests {
         assert!(list.read_with(cx, |list, _| list.is_advancing));
 
         // Autohide expiry plus the exit transition stops the clock with it.
-        cx.background_executor
-            .advance_clock(NOTIFICATION_TRANSITION_DURATION + Duration::from_secs(5));
+        cx.advance_clock(NOTIFICATION_TRANSITION_DURATION + Duration::from_secs(5));
         cx.run_until_parked();
         flush_dismiss(cx);
         assert!(ids(&list, cx).is_empty());
@@ -1386,8 +1382,7 @@ mod tests {
             list.push(Notification::info("again").id::<BarKind>(), window, cx);
         });
         assert!(list.read_with(cx, |list, _| list.is_advancing));
-        cx.background_executor
-            .advance_clock(NOTIFICATION_TRANSITION_DURATION + Duration::from_secs(5));
+        cx.advance_clock(NOTIFICATION_TRANSITION_DURATION + Duration::from_secs(5));
         cx.run_until_parked();
         flush_dismiss(cx);
         assert!(ids(&list, cx).is_empty());
@@ -1399,7 +1394,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         cx.update(|cx| cx.set_global(Theme::default()));
-        let (root, cx) = cx.add_window_view(|window, cx| TestRoot {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| TestRoot {
             list: cx.new(|cx| NotificationList::new(window, cx)),
             other_focus: cx.focus_handle(),
         });
@@ -1421,8 +1416,7 @@ mod tests {
         assert!(list.read_with(cx, |list, _| list.is_advancing));
 
         // Once both have entered, nothing is left to time.
-        cx.background_executor
-            .advance_clock(NOTIFICATION_TRANSITION_DURATION + NOTIFICATION_ADVANCE_INTERVAL);
+        cx.advance_clock(NOTIFICATION_TRANSITION_DURATION + NOTIFICATION_ADVANCE_INTERVAL);
         cx.run_until_parked();
         assert!(!list.read_with(cx, |list, _| list.is_advancing));
         assert_eq!(ids(&list, cx).len(), 2);
@@ -1452,7 +1446,7 @@ mod tests {
     #[gpui::test]
     fn inactive_window_does_not_pause_autohide(cx: &mut TestAppContext) {
         cx.update(|cx| cx.set_global(Theme::default()));
-        let (root, cx) = cx.add_window_view(|window, cx| TestRoot {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| TestRoot {
             list: cx.new(|cx| NotificationList::new(window, cx)),
             other_focus: cx.focus_handle(),
         });
@@ -1462,8 +1456,7 @@ mod tests {
             list.push(Notification::info("background").id::<FooKind>(), window, cx);
         });
 
-        cx.background_executor
-            .advance_clock(NOTIFICATION_TRANSITION_DURATION);
+        cx.advance_clock(NOTIFICATION_TRANSITION_DURATION);
         cx.run_until_parked();
         let note = list.read_with(cx, |list, _| {
             list.notifications
@@ -1476,8 +1469,7 @@ mod tests {
             ToastTransitionStatus::Present
         );
 
-        cx.background_executor
-            .advance_clock(Duration::from_secs(5) + Duration::from_millis(50));
+        cx.advance_clock(Duration::from_secs(5) + Duration::from_millis(50));
         cx.run_until_parked();
         assert_eq!(
             note.read_with(cx, |note, _| note.transition_status),
@@ -1488,7 +1480,7 @@ mod tests {
     #[gpui::test]
     fn focus_pauses_autohide_and_present_phase_is_projected(cx: &mut TestAppContext) {
         cx.update(|cx| cx.set_global(Theme::default()));
-        let (root, cx) = cx.add_window_view(|window, cx| TestRoot {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| TestRoot {
             list: cx.new(|cx| NotificationList::new(window, cx)),
             other_focus: cx.focus_handle(),
         });
@@ -1497,8 +1489,7 @@ mod tests {
             list.push(Notification::info("paused").id::<FooKind>(), window, cx);
         });
 
-        cx.background_executor
-            .advance_clock(NOTIFICATION_TRANSITION_DURATION);
+        cx.advance_clock(NOTIFICATION_TRANSITION_DURATION);
         cx.run_until_parked();
         let note = list.read_with(cx, |list, _| {
             list.notifications
@@ -1516,7 +1507,7 @@ mod tests {
             list_focus.focus(window, cx);
             window.draw(cx).clear(cx);
         });
-        cx.background_executor.advance_clock(Duration::from_secs(5));
+        cx.advance_clock(Duration::from_secs(5));
         cx.run_until_parked();
         assert_eq!(
             note.read_with(cx, |note, _| note.transition_status),
@@ -1529,8 +1520,7 @@ mod tests {
             window.draw(cx).clear(cx);
         });
         assert!(!list.read_with(cx, |list, _| list.is_expanded()));
-        cx.background_executor
-            .advance_clock(Duration::from_secs(5) + Duration::from_millis(50));
+        cx.advance_clock(Duration::from_secs(5) + Duration::from_millis(50));
         cx.run_until_parked();
         assert_eq!(
             note.read_with(cx, |note, _| note.transition_status),
@@ -1541,7 +1531,7 @@ mod tests {
     #[gpui::test]
     fn close_by_type_removes_id_and_all_id1_of_same_type(cx: &mut TestAppContext) {
         cx.update(|cx| cx.set_global(Theme::default()));
-        let (root, cx) = cx.add_window_view(|window, cx| TestRoot {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| TestRoot {
             list: cx.new(|cx| NotificationList::new(window, cx)),
             other_focus: cx.focus_handle(),
         });
@@ -1588,7 +1578,7 @@ mod tests {
     #[gpui::test]
     fn close_with_id_and_element_id_removes_only_matching_key(cx: &mut TestAppContext) {
         cx.update(|cx| cx.set_global(Theme::default()));
-        let (root, cx) = cx.add_window_view(|window, cx| TestRoot {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| TestRoot {
             list: cx.new(|cx| NotificationList::new(window, cx)),
             other_focus: cx.focus_handle(),
         });
@@ -1636,7 +1626,7 @@ mod tests {
         // its narrow semantics: it only matches `NotificationId::Id`, not
         // `NotificationId::IdAndElementId`. The new `close_by_type` is the broad form.
         cx.update(|cx| cx.set_global(Theme::default()));
-        let (root, cx) = cx.add_window_view(|window, cx| TestRoot {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| TestRoot {
             list: cx.new(|cx| NotificationList::new(window, cx)),
             other_focus: cx.focus_handle(),
         });
@@ -1661,7 +1651,7 @@ mod tests {
     #[gpui::test]
     fn close_by_type_with_no_match_is_noop(cx: &mut TestAppContext) {
         cx.update(|cx| cx.set_global(Theme::default()));
-        let (root, cx) = cx.add_window_view(|window, cx| TestRoot {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| TestRoot {
             list: cx.new(|cx| NotificationList::new(window, cx)),
             other_focus: cx.focus_handle(),
         });
@@ -1691,12 +1681,13 @@ mod tests {
             init(cx);
             cx.set_app_identity("com.example.test", "Test");
         });
-        cx.simulate_system_notification_response(SystemNotificationResponse {
-            tag: "com.example.app/own-tag".into(),
-            action_id: None,
-        });
+        cx.platform()
+            .simulate_system_notification_response(SystemNotificationResponse {
+                tag: "com.example.app/own-tag".into(),
+                action_id: None,
+            });
         cx.run_until_parked();
-        assert!(cx.dismissed_system_notifications().is_empty());
+        assert!(cx.platform().dismissed_system_notifications().is_empty());
     }
 
     #[gpui::test]
@@ -1708,7 +1699,7 @@ mod tests {
             // mirroring Windows.
             cx.set_app_identity("com.example.test", "Test");
         });
-        let (root, cx) = cx.add_window_view(|window, cx| TestRoot {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| TestRoot {
             list: cx.new(|cx| NotificationList::new(window, cx)),
             other_focus: cx.focus_handle(),
         });
@@ -1734,7 +1725,7 @@ mod tests {
         });
         cx.run_until_parked();
 
-        let shown = cx.shown_system_notifications();
+        let shown = cx.platform().shown_system_notifications();
         assert_eq!(shown.len(), 2);
         assert_eq!(
             shown[0].tag,
@@ -1752,7 +1743,7 @@ mod tests {
             list.close(TypeId::of::<FooKind>(), window, cx);
         });
         assert_eq!(
-            cx.dismissed_system_notifications(),
+            cx.platform().dismissed_system_notifications(),
             vec![NotificationId::Id(TypeId::of::<FooKind>()).system_tag()]
         );
     }
@@ -1764,7 +1755,7 @@ mod tests {
             init(cx);
             cx.set_app_identity("com.example.test", "Test");
         });
-        let (root, cx) = cx.add_window_view(|window, cx| TestRoot {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| TestRoot {
             list: cx.new(|cx| NotificationList::new(window, cx)),
             other_focus: cx.focus_handle(),
         });
@@ -1786,12 +1777,13 @@ mod tests {
         });
         cx.run_until_parked();
         assert_eq!(ids(&list, cx).len(), 1);
-        assert_eq!(cx.shown_system_notifications().len(), 1);
+        assert_eq!(cx.platform().shown_system_notifications().len(), 1);
 
-        cx.simulate_system_notification_response(SystemNotificationResponse {
-            tag: NotificationId::Id(TypeId::of::<FooKind>()).system_tag(),
-            action_id: None,
-        });
+        cx.platform()
+            .simulate_system_notification_response(SystemNotificationResponse {
+                tag: NotificationId::Id(TypeId::of::<FooKind>()).system_tag(),
+                action_id: None,
+            });
         cx.run_until_parked();
 
         assert!(clicked.get(), "on_click should fire on system response");
@@ -1809,7 +1801,7 @@ mod tests {
             init(cx);
             cx.set_app_identity("com.example.test", "Test");
         });
-        let (root, cx) = cx.add_window_view(|window, cx| TestRoot {
+        let (root, cx) = &mut cx.add_window_view(|window, cx| TestRoot {
             list: cx.new(|cx| NotificationList::new(window, cx)),
             other_focus: cx.focus_handle(),
         });
@@ -1827,7 +1819,7 @@ mod tests {
             );
         });
         cx.run_until_parked();
-        cx.background_executor.advance_clock(Duration::from_secs(6));
+        cx.advance_clock(Duration::from_secs(6));
         cx.run_until_parked();
         flush_dismiss(cx);
         assert!(
@@ -1835,7 +1827,7 @@ mod tests {
             "the toast should have autohidden"
         );
         assert!(
-            cx.dismissed_system_notifications().is_empty(),
+            cx.platform().dismissed_system_notifications().is_empty(),
             "autohide must not retract the system notification"
         );
 
@@ -1856,7 +1848,7 @@ mod tests {
         });
         flush_dismiss(cx);
         assert_eq!(
-            cx.dismissed_system_notifications(),
+            cx.platform().dismissed_system_notifications(),
             vec![NotificationId::Id(TypeId::of::<BarKind>()).system_tag()]
         );
     }
@@ -1876,7 +1868,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, cx) = &mut cx.add_window_view(|window, cx| {
             let view = cx.new(|_| Content);
             crate::Root::new(view, window, cx)
         });
@@ -1893,8 +1885,7 @@ mod tests {
             );
             window.remove_notification::<FooKind>(cx);
         });
-        cx.background_executor
-            .advance_clock(NOTIFICATION_EXIT_DURATION + Duration::from_millis(50));
+        cx.advance_clock(NOTIFICATION_EXIT_DURATION + Duration::from_millis(50));
         cx.run_until_parked();
 
         cx.update(|window, cx| {

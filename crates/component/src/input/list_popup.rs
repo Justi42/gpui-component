@@ -598,7 +598,7 @@ mod tests {
         }
 
         fn wait(&mut self, ms: u64) {
-            self.cx.executor().advance_clock(Duration::from_millis(ms));
+            self.cx.advance_clock(Duration::from_millis(ms));
             self.draw();
         }
 

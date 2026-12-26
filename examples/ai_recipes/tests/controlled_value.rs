@@ -7,7 +7,7 @@ use gpui_kit_recipes::controlled_value::ControlledCheckbox;
 fn requested_checkbox_value_updates_its_owner(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
     let mut controlled = None;
-    let (_root, cx) = cx.add_window_view(|window, cx| {
+    let (_root, cx) = &mut cx.add_window_view(|window, cx| {
         let view = cx.new(|_| ControlledCheckbox::new());
         controlled = Some(view.clone());
         Root::new(view, window, cx)

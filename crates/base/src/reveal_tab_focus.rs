@@ -301,10 +301,7 @@ mod tests {
         row_bounds: Rc<RefCell<Vec<Option<Bounds<Pixels>>>>>,
     }
 
-    fn mount_scroll_list(
-        cx: &mut TestAppContext,
-        trapped: bool,
-    ) -> (&mut VisualTestContext, Harness) {
+    fn mount_scroll_list(cx: &mut TestAppContext, trapped: bool) -> (VisualTestContext, Harness) {
         cx.update(crate::init);
         let scroll = ScrollHandle::new();
         let (handles, trap) = cx.update(|cx| {
@@ -315,7 +312,7 @@ mod tests {
             (handles, trap)
         });
         let row_bounds = Rc::new(RefCell::new(vec![None; ROW_COUNT]));
-        let (_, visual_cx) = cx.add_window_view({
+        let (_, mut visual_cx) = cx.add_window_view({
             let scroll = scroll.clone();
             let handles = handles.clone();
             let row_bounds = row_bounds.clone();
@@ -373,7 +370,7 @@ mod tests {
 
     #[gpui::test]
     fn tab_and_shift_tab_reveal_offscreen_targets_across_both_edges(cx: &mut TestAppContext) {
-        let (cx, harness) = mount_scroll_list(cx, false);
+        let (cx, harness) = &mut mount_scroll_list(cx, false);
         cx.update(|window, cx| {
             harness.handles[0].focus(window, cx);
         });
@@ -421,7 +418,7 @@ mod tests {
 
     #[gpui::test]
     fn tab_to_already_visible_target_does_not_scroll(cx: &mut TestAppContext) {
-        let (cx, harness) = mount_scroll_list(cx, false);
+        let (cx, harness) = &mut mount_scroll_list(cx, false);
         cx.update(|window, cx| {
             harness.handles[0].focus(window, cx);
         });
@@ -441,7 +438,7 @@ mod tests {
 
     #[gpui::test]
     fn pointer_focus_does_not_scroll_partially_clipped_target(cx: &mut TestAppContext) {
-        let (cx, harness) = mount_scroll_list(cx, false);
+        let (cx, harness) = &mut mount_scroll_list(cx, false);
         harness.scroll.set_offset(point(px(0.), px(-20.)));
         cx.update(|window, cx| {
             harness.handles[2].focus(window, cx);
@@ -470,7 +467,7 @@ mod tests {
 
     #[gpui::test]
     fn modified_tab_release_does_not_scroll(cx: &mut TestAppContext) {
-        let (cx, harness) = mount_scroll_list(cx, false);
+        let (cx, harness) = &mut mount_scroll_list(cx, false);
         harness.scroll.set_offset(point(px(0.), px(-20.)));
         cx.update(|window, cx| {
             harness.handles[0].focus(window, cx);
@@ -484,7 +481,7 @@ mod tests {
 
     #[gpui::test]
     fn focus_trap_wrap_reveals_wrapped_target(cx: &mut TestAppContext) {
-        let (cx, harness) = mount_scroll_list(cx, true);
+        let (cx, harness) = &mut mount_scroll_list(cx, true);
         let max_y = harness.scroll.max_offset().y;
         harness.scroll.set_offset(point(px(0.), -max_y));
         cx.update(|window, cx| {
@@ -546,7 +543,7 @@ mod tests {
             )
         });
         let target = last.clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, cx) = &mut cx.add_window_view(move |window, cx| {
             let view = cx.new(|cx| Form(handle, cx.focus_handle(), first, last));
             Root::new(view, window, cx)
         });
@@ -618,7 +615,7 @@ mod tests {
                 .collect::<Vec<_>>()
         });
         let inner_bounds = Rc::new(RefCell::new(vec![None; 6]));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let outer_scroll = outer_scroll.clone();
             let inner_scroll = inner_scroll.clone();
             let inner_handles = inner_handles.clone();
@@ -681,7 +678,7 @@ mod tests {
     fn control_preserves_size_full_layout(cx: &mut TestAppContext) {
         cx.update(crate::init);
         let measured = Rc::new(RefCell::new(None));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let measured = measured.clone();
             move |window, cx| {
                 let view = cx.new(|_| FullHeightChildView { measured });
@@ -696,7 +693,7 @@ mod tests {
 
     #[gpui::test]
     fn ctrl_released_before_tab_does_not_scroll(cx: &mut TestAppContext) {
-        let (cx, harness) = mount_scroll_list(cx, false);
+        let (cx, harness) = &mut mount_scroll_list(cx, false);
         harness.scroll.set_offset(point(px(0.), px(-20.)));
         cx.update(|window, cx| harness.handles[0].focus(window, cx));
         redraw(cx);
@@ -722,7 +719,7 @@ mod tests {
 
     #[gpui::test]
     fn pointer_focus_between_tab_down_and_up_does_not_scroll(cx: &mut TestAppContext) {
-        let (cx, harness) = mount_scroll_list(cx, false);
+        let (cx, harness) = &mut mount_scroll_list(cx, false);
         harness.scroll.set_offset(point(px(0.), px(-20.)));
         cx.update(|window, cx| harness.handles[1].focus(window, cx));
         redraw(cx);
@@ -758,7 +755,7 @@ mod tests {
 
     #[gpui::test]
     fn shift_released_before_tab_still_reveals(cx: &mut TestAppContext) {
-        let (cx, harness) = mount_scroll_list(cx, false);
+        let (cx, harness) = &mut mount_scroll_list(cx, false);
         let max_y = harness.scroll.max_offset().y;
         harness.scroll.set_offset(point(px(0.), -max_y));
         cx.update(|window, cx| harness.handles[8].focus(window, cx));
@@ -834,7 +831,7 @@ mod tests {
                 .collect::<Vec<_>>()
         });
         let bounds = Rc::new(RefCell::new(vec![None; 6]));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let scroll = scroll.clone();
             let handles = handles.clone();
             let bounds = bounds.clone();
@@ -922,7 +919,7 @@ mod tests {
                 .collect::<Vec<_>>()
         });
         let bounds = Rc::new(RefCell::new(vec![None; 5]));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let scroll = scroll.clone();
             let handles = handles.clone();
             let bounds = bounds.clone();
@@ -963,7 +960,7 @@ mod tests {
 
     #[gpui::test]
     fn previous_release_does_not_cancel_the_next_tab(cx: &mut TestAppContext) {
-        let (cx, harness) = mount_scroll_list(cx, false);
+        let (cx, harness) = &mut mount_scroll_list(cx, false);
         cx.update(|window, cx| harness.handles[2].focus(window, cx));
         redraw(cx);
         let tab = Keystroke::parse("tab").unwrap();
@@ -990,7 +987,7 @@ mod tests {
 
     #[gpui::test]
     fn held_tab_reveals_each_stop_before_key_up(cx: &mut TestAppContext) {
-        let (cx, harness) = mount_scroll_list(cx, false);
+        let (cx, harness) = &mut mount_scroll_list(cx, false);
         cx.update(|window, cx| harness.handles[3].focus(window, cx));
         redraw(cx);
         for ix in 4..7 {
@@ -1010,7 +1007,7 @@ mod tests {
 
     #[gpui::test]
     fn programmatic_focus_after_keyboard_navigation_stays_put(cx: &mut TestAppContext) {
-        let (cx, harness) = mount_scroll_list(cx, false);
+        let (cx, harness) = &mut mount_scroll_list(cx, false);
         press_key(cx, "tab");
         cx.update(|window, cx| {
             assert!(harness.handles[0].is_focused(window));
@@ -1074,7 +1071,7 @@ mod tests {
         let scroll = handle.clone();
         let focus = cx.update(|cx| cx.focus_handle().tab_stop(true));
         let target = focus.clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, cx) = &mut cx.add_window_view(move |window, cx| {
             let target = cx.new(|_| CachedTarget(target));
             let view = cx.new(|_| KeyboardList {
                 handle,
@@ -1132,7 +1129,7 @@ mod tests {
         cx.update(crate::init);
         let handle = crate::VirtualListScrollHandle::new();
         let list = handle.clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, cx) = &mut cx.add_window_view(move |window, cx| {
             let view = cx.new(|_| Rows(list));
             Root::new(view, window, cx)
         });
@@ -1174,7 +1171,7 @@ mod tests {
         cx.update(crate::init);
         let handle = ScrollHandle::new();
         let scroll = handle.clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, cx) = &mut cx.add_window_view(move |window, cx| {
             let view = cx.new(|_| Big(scroll));
             Root::new(view, window, cx)
         });
@@ -1224,7 +1221,8 @@ mod tests {
         });
         let weak = handles[1].downgrade();
         let first = handles[0].clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        // Matched by value: a borrowed tuple would keep the root view alive.
+        let (_, mut cx) = cx.add_window_view(move |window, cx| {
             let view = cx.new(|_| MixedStops(handles, ScrollHandle::new()));
             Root::new(view, window, cx)
         });
@@ -1232,7 +1230,7 @@ mod tests {
             window.activate_window();
             first.focus(window, cx);
         });
-        redraw(cx);
+        redraw(&mut cx);
         cx.simulate_event(KeyDownEvent {
             keystroke: Keystroke::parse("tab").unwrap(),
             is_held: false,
@@ -1260,7 +1258,7 @@ mod tests {
         let second = handles[1].clone();
         let scroll = ScrollHandle::new();
         let handle = scroll.clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, cx) = &mut cx.add_window_view(move |window, cx| {
             let view = cx.new(|_| MixedStops(handles, handle));
             Root::new(view, window, cx)
         });

@@ -1581,7 +1581,7 @@ mod tests {
             .alignment(BarAlignment::Left)
             .value_axis(true);
 
-        let cx = cx.add_empty_window();
+        let cx = &mut cx.add_empty_window();
         cx.update(|window, cx| {
             // `prepaint` measures the label gaps the rest of the frame reads.
             chart.prepaint(bounds, window, cx);

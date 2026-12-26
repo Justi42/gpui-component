@@ -298,7 +298,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| PageHarness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| PageHarness);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         cx.update(|window, _| {
@@ -347,7 +347,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| Pager);
+        let (_, cx) = &mut cx.add_window_view(|_, _| Pager);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         cx.update(|window, _| {

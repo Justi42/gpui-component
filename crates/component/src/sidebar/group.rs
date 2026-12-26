@@ -159,7 +159,7 @@ mod tests {
     #[gpui::test]
     fn the_suffix_sits_at_the_end_of_the_header(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| GroupHarness { collapsed: false });
+        let (_, cx) = &mut cx.add_window_view(|_, _| GroupHarness { collapsed: false });
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         let suffix = cx
@@ -175,7 +175,7 @@ mod tests {
     #[gpui::test]
     fn a_collapsed_group_hides_the_suffix(cx: &mut TestAppContext) {
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| GroupHarness { collapsed: true });
+        let (_, cx) = &mut cx.add_window_view(|_, _| GroupHarness { collapsed: true });
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         assert!(cx.debug_bounds("group-suffix").is_none());
@@ -190,7 +190,7 @@ mod tests {
 
         cx.update(crate::init);
         for collapsed in [false, true] {
-            let (_, cx) = cx.add_window_view(|_, _| GroupHarness { collapsed });
+            let (_, cx) = &mut cx.add_window_view(|_, _| GroupHarness { collapsed });
             cx.update(|window, cx| window.draw(cx).clear(cx));
             cx.update(|window, _| {
                 let group = find(window, &[], &"group".into()).expect("group is drawn");

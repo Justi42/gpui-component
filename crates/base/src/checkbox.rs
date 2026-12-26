@@ -498,13 +498,13 @@ mod tests {
         state: CheckboxState,
         disabled: bool,
     ) -> (
-        &mut VisualTestContext,
+        VisualTestContext,
         Rc<RefCell<Vec<CheckboxState>>>,
         Rc<Cell<usize>>,
     ) {
         let changes = Rc::new(RefCell::new(Vec::new()));
         let parent_clicks = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let changes = changes.clone();
             let parent_clicks = parent_clicks.clone();
             move |_, _| CheckboxHarness {
@@ -515,26 +515,26 @@ mod tests {
             }
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, changes, parent_clicks)
+        (cx.clone(), changes, parent_clicks)
     }
 
     #[gpui::test]
     fn pointer_activation_emits_the_next_state_once(cx: &mut TestAppContext) {
-        let (cx, changes, _) = harness(cx, CheckboxState::Unchecked, false);
+        let (cx, changes, _) = &mut harness(cx, CheckboxState::Unchecked, false);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         assert_eq!(&*changes.borrow(), &[CheckboxState::Checked]);
     }
 
     #[gpui::test]
     fn indeterminate_activation_becomes_checked(cx: &mut TestAppContext) {
-        let (cx, changes, _) = harness(cx, CheckboxState::Indeterminate, false);
+        let (cx, changes, _) = &mut harness(cx, CheckboxState::Indeterminate, false);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         assert_eq!(&*changes.borrow(), &[CheckboxState::Checked]);
     }
 
     #[gpui::test]
     fn enter_and_space_each_emit_once(cx: &mut TestAppContext) {
-        let (cx, changes, _) = harness(cx, CheckboxState::Checked, false);
+        let (cx, changes, _) = &mut harness(cx, CheckboxState::Checked, false);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         changes.borrow_mut().clear();
         cx.update(|window, cx| {
@@ -560,7 +560,7 @@ mod tests {
 
     #[gpui::test]
     fn disabled_checkbox_is_inert_and_allows_pointer_events_to_bubble(cx: &mut TestAppContext) {
-        let (cx, changes, parent_clicks) = harness(cx, CheckboxState::Unchecked, true);
+        let (cx, changes, parent_clicks) = &mut harness(cx, CheckboxState::Unchecked, true);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         cx.update(|window, cx| window.focus_next(cx));
         cx.simulate_keystrokes("enter space");
@@ -702,7 +702,7 @@ mod tests {
 
         let captured: Captured = Arc::new(Mutex::new(None));
         let result = captured.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| A11yProbe { captured });
+        let (_, cx) = &mut cx.add_window_view(move |_, _| A11yProbe { captured });
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let [unchecked, checked, mixed, disabled] = result.lock().unwrap().take().unwrap();
 

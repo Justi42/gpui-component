@@ -215,11 +215,9 @@ fn assert_cold(cached: &TextWrapper, cx: &mut App) {
 #[test]
 fn native_cached_resize_matches_original_word_and_grapheme_breaks() {
     let platform = gpui_platform::current_platform(false);
-    let cx = TestAppContext::build_with_text_system(
-        gpui::TestDispatcher::new(0),
-        None,
-        platform.text_system(),
-    );
+    let cx = TestAppContext::builder()
+        .with_text_system(platform.text_system())
+        .build();
     cx.update(|cx| {
         for family in ["Arial", "Consolas"] {
             for font_size in [px(14.), px(19.5)] {
@@ -302,11 +300,9 @@ fn native_width(
 #[test]
 fn native_tab_size_changes_invalidate_warm_wrap_caches() {
     let platform = gpui_platform::current_platform(false);
-    let cx = TestAppContext::build_with_text_system(
-        gpui::TestDispatcher::new(0),
-        None,
-        platform.text_system(),
-    );
+    let cx = TestAppContext::builder()
+        .with_text_system(platform.text_system())
+        .build();
     cx.update(|cx| {
         let font = font("Consolas");
         let font_size = px(14.);

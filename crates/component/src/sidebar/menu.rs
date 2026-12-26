@@ -1039,7 +1039,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| MenuHarness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| MenuHarness);
         cx.update(|window, cx| window.draw(cx).clear(cx));
     }
 
@@ -1066,7 +1066,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| MenuHarness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| MenuHarness);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         cx.update(|window, _| {
@@ -1116,7 +1116,7 @@ mod tests {
 
         cx.update(crate::init);
         let clicked = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let clicked = clicked.clone();
             move |_, _| MenuHarness { clicked }
         });
@@ -1175,7 +1175,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (harness, cx) = cx.add_window_view(|_, _| MenuHarness { collapsed: false });
+        let (harness, cx) = &mut cx.add_window_view(|_, _| MenuHarness { collapsed: false });
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         cx.update(|window, _| {
@@ -1251,7 +1251,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (_, cx) = cx.add_window_view(|_, _| MenuHarness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| MenuHarness);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         let caret = cx

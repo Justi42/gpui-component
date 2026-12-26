@@ -196,7 +196,7 @@ mod tests {
     fn a_rows_menu_holds_a_submenu(cx: &mut TestAppContext) {
         cx.update(|cx| crate::init(cx));
         let ran = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let ran = ran.clone();
             move |_, cx| {
                 let items = vec![TreeItem::new("a", "a"), TreeItem::new("b", "b")];
@@ -231,7 +231,7 @@ mod tests {
     fn shift_f10_opens_the_selected_rows_menu(cx: &mut TestAppContext) {
         cx.update(|cx| crate::init(cx));
         let ran = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let ran = ran.clone();
             move |window, cx| {
                 let items = vec![TreeItem::new("a", "a"), TreeItem::new("b", "b")];

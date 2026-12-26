@@ -83,10 +83,7 @@ impl BaseShowcase {
 mod tests {
     use std::time::Duration;
 
-    use gpui::{
-        Modifiers, MouseButton, ScrollDelta, ScrollEvent, TestAppContext, VisualTestContext, point,
-        px,
-    };
+    use gpui::{Modifiers, MouseButton, ScrollDelta, ScrollEvent, TestAppContext, point, px};
     use gpui_base::{TextSelection, TextViewStyle};
 
     use super::text_view_style;
@@ -109,10 +106,9 @@ mod tests {
     fn text_view_showcase_renders_with_base_defaults(cx: &mut TestAppContext) {
         cx.update(gpui_base::init);
         let (view, cx) =
-            cx.add_window_view(|window, cx| BaseShowcase::new("text-view", window, cx));
-        let cx: &mut VisualTestContext = cx;
+            &mut cx.add_window_view(|window, cx| BaseShowcase::new("text-view", window, cx));
 
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let example = cx
             .debug_bounds("text-view-example")
             .expect("example bounds");
@@ -130,10 +126,10 @@ mod tests {
     #[gpui::test]
     fn text_view_showcase_drag_selection_settles(cx: &mut TestAppContext) {
         cx.update(gpui_base::init);
-        let (_, cx) = cx.add_window_view(|window, cx| BaseShowcase::new("text-view", window, cx));
-        let cx: &mut VisualTestContext = cx;
+        let (_, cx) =
+            &mut cx.add_window_view(|window, cx| BaseShowcase::new("text-view", window, cx));
 
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let bounds = cx
             .debug_bounds("text-view-example")
             .expect("example bounds");
@@ -151,10 +147,9 @@ mod tests {
     fn text_view_showcase_scrolls_the_document_inside_a_fixed_viewport(cx: &mut TestAppContext) {
         cx.update(gpui_base::init);
         let (view, cx) =
-            cx.add_window_view(|window, cx| BaseShowcase::new("text-view", window, cx));
-        let cx: &mut VisualTestContext = cx;
+            &mut cx.add_window_view(|window, cx| BaseShowcase::new("text-view", window, cx));
 
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let viewport = cx
             .debug_bounds("text-view-markdown")
             .expect("Markdown viewport bounds");
@@ -195,10 +190,9 @@ mod tests {
     ) {
         cx.update(gpui_base::init);
         let (view, cx) =
-            cx.add_window_view(|window, cx| BaseShowcase::new("text-view", window, cx));
-        let cx: &mut VisualTestContext = cx;
+            &mut cx.add_window_view(|window, cx| BaseShowcase::new("text-view", window, cx));
 
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         let markdown = cx
             .debug_bounds("text-view-markdown")
             .expect("Markdown section bounds");
@@ -210,8 +204,8 @@ mod tests {
         let edge = point(markdown.left() + px(120.), markdown.bottom() - px(2.));
         cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::default());
         cx.simulate_mouse_move(edge, MouseButton::Left, Modifiers::default());
-        cx.executor().advance_clock(Duration::from_millis(64));
-        cx.run_until_parked();
+        cx.advance_clock(Duration::from_millis(64));
+        cx.run_until_parked_with_frame();
         cx.simulate_mouse_up(edge, MouseButton::Left, Modifiers::default());
         let scroll_after = view.read_with(cx, |view, cx| {
             let offset = view.text_view.read(cx).list_state().logical_scroll_top();
@@ -222,8 +216,8 @@ mod tests {
             scroll_after != scroll_before,
             "dragging at the viewport edge must scroll the TextView document"
         );
-        cx.executor().advance_clock(Duration::from_millis(64));
-        cx.run_until_parked();
+        cx.advance_clock(Duration::from_millis(64));
+        cx.run_until_parked_with_frame();
         let scroll_stopped = view.read_with(cx, |view, cx| {
             let offset = view.text_view.read(cx).list_state().logical_scroll_top();
             (offset.item_ix, offset.offset_in_item)

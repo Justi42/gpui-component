@@ -51,7 +51,7 @@ fn roles_and_expanded(cx: &mut gpui::VisualTestContext) -> Vec<(Role, Option<boo
 fn an_editable_trigger_owns_the_combo_box_semantics(cx: &mut TestAppContext) {
     cx.update(gpui_component::init);
 
-    let (view, cx) = cx.add_window_view(|window, cx| {
+    let (view, cx) = &mut cx.add_window_view(|window, cx| {
         let state =
             cx.new(|cx| ComboboxState::new(SearchableVec::new(vec!["Rust"]), vec![], window, cx));
         let editor = Some(cx.new(|cx| InputState::new(window, cx)));
@@ -82,7 +82,7 @@ fn an_editable_trigger_owns_the_combo_box_semantics(cx: &mut TestAppContext) {
 fn a_select_only_trigger_keeps_the_root_combo_box(cx: &mut TestAppContext) {
     cx.update(gpui_component::init);
 
-    let (_, cx) = cx.add_window_view(|window, cx| {
+    let (_, cx) = &mut cx.add_window_view(|window, cx| {
         let state =
             cx.new(|cx| ComboboxState::new(SearchableVec::new(vec!["Rust"]), vec![], window, cx));
         Harness {

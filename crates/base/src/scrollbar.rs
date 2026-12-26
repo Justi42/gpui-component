@@ -1683,7 +1683,6 @@ impl Element for Scrollbar {
         let mode = self.mode.unwrap_or(theme.scrollbar.mode());
         let view_id = window.current_view();
         let hitbox_bounds = prepaint.hitbox.bounds;
-        let is_hover_to_show = mode.is_hover();
 
         window.with_content_mask(
             Some(ContentMask {
@@ -1880,12 +1879,9 @@ impl Element for Scrollbar {
 
                         move |event: &MouseMoveEvent, _, window, cx| {
                             let mut notify = false;
-                            // When is hover to show mode or it was visible,
-                            // we need to update the hovered state and increase the last_scroll_time.
-                            let need_hover_to_update = is_hover_to_show || is_visible;
                             // Update hovered state for scrollbar
                             let bar_hovered = bar_hitbox.is_hovered(window);
-                            if bar_hovered && need_hover_to_update {
+                            if bar_hovered {
                                 let hover_changed = state.get().hovered_axis != Some(axis);
                                 state.set(state.get().with_hovered(Some(axis), Instant::now()));
                                 notify |= hover_changed;
@@ -2423,7 +2419,7 @@ mod tests {
         axis: ScrollbarAxis,
         mode: ScrollbarMode,
         content_size: Size<Pixels>,
-    ) -> (&mut VisualTestContext, TestHandle) {
+    ) -> (VisualTestContext, TestHandle) {
         harness_with_placement(cx, axis, ScrollbarPlacement::default(), mode, content_size)
     }
 
@@ -2433,9 +2429,9 @@ mod tests {
         placement: ScrollbarPlacement,
         mode: ScrollbarMode,
         content_size: Size<Pixels>,
-    ) -> (&mut VisualTestContext, TestHandle) {
+    ) -> (VisualTestContext, TestHandle) {
         let handle = TestHandle::new(content_size);
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| ScrollbarHarness {
                 handle,
@@ -2446,13 +2442,13 @@ mod tests {
             }
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, handle)
+        (cx.clone(), handle)
     }
 
     #[gpui::test]
     fn thumb_drag_reaches_content_end_when_track_includes_padding(cx: &mut TestAppContext) {
         let handle = TestHandle::new(size(px(100.), px(160.)));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| ScrollbarHarness {
                 handle,
@@ -2658,7 +2654,7 @@ mod tests {
 
     #[gpui::test]
     fn vertical_track_click_updates_vertical_offset(cx: &mut TestAppContext) {
-        let (cx, vertical) = harness(
+        let (cx, vertical) = &mut harness(
             cx,
             ScrollbarAxis::Vertical,
             ScrollbarMode::Always,
@@ -2688,7 +2684,7 @@ mod tests {
             }
         }
         let handle = TestHandle::new(size(px(500.), px(500.)));
-        let (_, cx) = cx.add_window_view(|_, _| FixedGutterHarness(handle.clone()));
+        let (_, cx) = &mut cx.add_window_view(|_, _| FixedGutterHarness(handle.clone()));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         cx.simulate_click(point(px(90.), px(95.)), Modifiers::default());
         assert_eq!(
@@ -2712,7 +2708,7 @@ mod tests {
 
     #[gpui::test]
     fn left_placement_puts_the_vertical_track_and_thumb_on_the_left_edge(cx: &mut TestAppContext) {
-        let (cx, handle) = harness_with_placement(
+        let (cx, handle) = &mut harness_with_placement(
             cx,
             ScrollbarAxis::Vertical,
             ScrollbarPlacement::BottomLeft,
@@ -2747,7 +2743,7 @@ mod tests {
 
     #[gpui::test]
     fn left_placement_starts_the_horizontal_track_after_the_vertical_one(cx: &mut TestAppContext) {
-        let (cx, handle) = harness_with_placement(
+        let (cx, handle) = &mut harness_with_placement(
             cx,
             ScrollbarAxis::Both,
             ScrollbarPlacement::BottomLeft,
@@ -2764,7 +2760,7 @@ mod tests {
 
     #[gpui::test]
     fn top_placement_puts_the_horizontal_track_and_thumb_on_the_top_edge(cx: &mut TestAppContext) {
-        let (cx, handle) = harness_with_placement(
+        let (cx, handle) = &mut harness_with_placement(
             cx,
             ScrollbarAxis::Horizontal,
             ScrollbarPlacement::TopRight,
@@ -2801,7 +2797,7 @@ mod tests {
     fn top_right_placement_ends_the_horizontal_track_before_the_vertical_one(
         cx: &mut TestAppContext,
     ) {
-        let (cx, handle) = harness_with_placement(
+        let (cx, handle) = &mut harness_with_placement(
             cx,
             ScrollbarAxis::Both,
             ScrollbarPlacement::TopRight,
@@ -2821,7 +2817,7 @@ mod tests {
     fn top_left_placement_starts_the_horizontal_track_after_the_vertical_one(
         cx: &mut TestAppContext,
     ) {
-        let (cx, handle) = harness_with_placement(
+        let (cx, handle) = &mut harness_with_placement(
             cx,
             ScrollbarAxis::Both,
             ScrollbarPlacement::TopLeft,
@@ -2841,7 +2837,7 @@ mod tests {
 
     #[gpui::test]
     fn horizontal_track_click_updates_horizontal_offset(cx: &mut TestAppContext) {
-        let (cx, horizontal) = harness(
+        let (cx, horizontal) = &mut harness(
             cx,
             ScrollbarAxis::Horizontal,
             ScrollbarMode::Always,
@@ -2854,7 +2850,7 @@ mod tests {
 
     #[gpui::test]
     fn no_overflow_has_no_interactive_track(cx: &mut TestAppContext) {
-        let (cx, handle) = harness(
+        let (cx, handle) = &mut harness(
             cx,
             ScrollbarAxis::Both,
             ScrollbarMode::Always,
@@ -2866,7 +2862,7 @@ mod tests {
 
     #[gpui::test]
     fn hidden_hover_scrollbar_ignores_track_click(cx: &mut TestAppContext) {
-        let (cx, handle) = harness(
+        let (cx, handle) = &mut harness(
             cx,
             ScrollbarAxis::Vertical,
             ScrollbarMode::Hover,
@@ -2878,7 +2874,7 @@ mod tests {
 
     #[gpui::test]
     fn hidden_hover_scrollbar_ignores_thumb_drag(cx: &mut TestAppContext) {
-        let (cx, handle) = harness(
+        let (cx, handle) = &mut harness(
             cx,
             ScrollbarAxis::Vertical,
             ScrollbarMode::Hover,
@@ -2939,9 +2935,9 @@ mod tests {
         cx: &mut TestAppContext,
         mode: ScrollbarMode,
         cover: Bounds<Pixels>,
-    ) -> (&mut VisualTestContext, TestHandle) {
+    ) -> (VisualTestContext, TestHandle) {
         let handle = TestHandle::new(size(px(100.), px(500.)));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| CoveredHarness {
                 handle,
@@ -2950,13 +2946,13 @@ mod tests {
             }
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        (cx, handle)
+        (cx.clone(), handle)
     }
 
     #[gpui::test]
     fn a_press_on_an_element_over_the_track_is_left_to_it(cx: &mut TestAppContext) {
         let cover = Bounds::new(point(px(50.), px(60.)), size(px(50.), px(40.)));
-        let (cx, handle) = covered_harness(cx, ScrollbarMode::Always, cover);
+        let (cx, handle) = &mut covered_harness(cx, ScrollbarMode::Always, cover);
         cx.simulate_click(point(px(95.), px(80.)), Modifiers::default());
         assert_eq!(handle.offset(), Point::default());
 
@@ -2968,7 +2964,7 @@ mod tests {
     #[gpui::test]
     fn hovering_an_element_over_a_hover_scrollbar_does_not_reveal_it(cx: &mut TestAppContext) {
         let cover = Bounds::new(point(px(50.), px(0.)), size(px(50.), px(50.)));
-        let (cx, handle) = covered_harness(cx, ScrollbarMode::Hover, cover);
+        let (cx, handle) = &mut covered_harness(cx, ScrollbarMode::Hover, cover);
         cx.simulate_mouse_move(point(px(95.), px(20.)), None, Modifiers::default());
         cx.run_until_parked();
 
@@ -2979,7 +2975,7 @@ mod tests {
 
     #[gpui::test]
     fn hovering_reveals_scrollbar_for_track_interaction(cx: &mut TestAppContext) {
-        let (cx, handle) = harness(
+        let (cx, handle) = &mut harness(
             cx,
             ScrollbarAxis::Vertical,
             ScrollbarMode::Hover,
@@ -2996,7 +2992,7 @@ mod tests {
     #[gpui::test]
     fn drag_notifications_are_throttled_and_deliver_the_latest_offset(cx: &mut TestAppContext) {
         let handle = TestHandle::new(size(px(100.), px(1000.)));
-        let (view, cx) = cx.add_window_view({
+        let (view, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             move |_, _| ScrollbarHarness {
                 handle,
@@ -3029,7 +3025,7 @@ mod tests {
             cx.run_until_parked();
         };
         update(-10., Duration::ZERO, cx);
-        cx.executor().advance_clock(Duration::from_millis(16));
+        cx.advance_clock(Duration::from_millis(16));
         update(-20., Duration::from_millis(16), cx);
         update(-30., Duration::from_millis(16), cx);
         // Rendering at 120 Hz must not bypass the configured 30 Hz timer.
@@ -3038,10 +3034,10 @@ mod tests {
         });
         cx.run_until_parked();
         assert!(observed.borrow().is_empty());
-        cx.executor().advance_clock(Duration::from_millis(16));
+        cx.advance_clock(Duration::from_millis(16));
         cx.run_until_parked();
         assert!(observed.borrow().is_empty());
-        cx.executor().advance_clock(Duration::from_millis(2));
+        cx.advance_clock(Duration::from_millis(2));
         cx.run_until_parked();
         assert_eq!(
             *observed.borrow(),
@@ -3058,7 +3054,7 @@ mod tests {
         handle.set_offset(point(px(0.), px(-50.)));
         cx.update(|_, cx| cx.notify(view.entity_id()));
         assert_eq!(*observed.borrow(), vec![px(-30.), px(-50.)]);
-        cx.executor().advance_clock(interval);
+        cx.advance_clock(interval);
         cx.run_until_parked();
         assert_eq!(
             *observed.borrow(),
@@ -3187,7 +3183,7 @@ mod tests {
                     let handle = TestHandle::new(size(px(content_size), px(content_size)));
                     handle.set_offset(point(px(-100.), px(-100.)));
                     let painted = Rc::new(Cell::new(Bounds::default()));
-                    let (_, cx) = cx.add_window_view({
+                    let (_, cx) = &mut cx.add_window_view({
                         let handle = handle.clone();
                         let painted = painted.clone();
                         move |_, _| Root {
@@ -3307,7 +3303,7 @@ mod tests {
 
     #[gpui::test]
     fn touch_thumb_drag_moves_down_and_cancel_releases_handle(cx: &mut TestAppContext) {
-        let (cx, handle) = harness(
+        let (cx, handle) = &mut harness(
             cx,
             ScrollbarAxis::Vertical,
             ScrollbarMode::Always,
@@ -3336,7 +3332,7 @@ mod tests {
 
     #[gpui::test]
     fn thumb_drag_notifies_handle_start_and_end(cx: &mut TestAppContext) {
-        let (cx, handle) = harness(
+        let (cx, handle) = &mut harness(
             cx,
             ScrollbarAxis::Vertical,
             ScrollbarMode::Always,
@@ -3364,7 +3360,7 @@ mod tests {
 
     #[gpui::test]
     fn only_the_primary_button_drags_or_jumps(cx: &mut TestAppContext) {
-        let (cx, handle) = harness(
+        let (cx, handle) = &mut harness(
             cx,
             ScrollbarAxis::Vertical,
             ScrollbarMode::Always,
@@ -3473,7 +3469,7 @@ mod tests {
         let handle = TestHandle::new(size(px(500.), px(100.)));
         handle.set_offset(point(px(-400.), px(0.)));
         let thumb = Rc::new(Cell::new(Bounds::default()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let handle = handle.clone();
             let thumb = thumb.clone();
             move |_, _| Root { handle, thumb }

@@ -386,7 +386,7 @@ mod tests {
         cx: &mut TestAppContext,
         disabled: bool,
     ) -> (
-        &mut VisualTestContext,
+        VisualTestContext,
         Rc<Cell<usize>>,
         Rc<Cell<usize>>,
         Rc<Cell<usize>>,
@@ -394,7 +394,7 @@ mod tests {
         let button_clicks = Rc::new(Cell::new(0));
         let parent_clicks = Rc::new(Cell::new(0));
         let keyboard_events = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let button_clicks = button_clicks.clone();
             let parent_clicks = parent_clicks.clone();
             let keyboard_events = keyboard_events.clone();
@@ -408,12 +408,12 @@ mod tests {
         cx.update(|window, cx| {
             window.draw(cx).clear(cx);
         });
-        (cx, button_clicks, parent_clicks, keyboard_events)
+        (cx.clone(), button_clicks, parent_clicks, keyboard_events)
     }
 
     #[gpui::test]
     fn pointer_activation_fires_once(cx: &mut TestAppContext) {
-        let (cx, button_clicks, _, keyboard_events) = harness(cx, false);
+        let (cx, button_clicks, _, keyboard_events) = &mut harness(cx, false);
 
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
 
@@ -423,7 +423,7 @@ mod tests {
 
     #[gpui::test]
     fn enter_and_space_use_one_native_keyboard_click_each(cx: &mut TestAppContext) {
-        let (cx, button_clicks, _, keyboard_events) = harness(cx, false);
+        let (cx, button_clicks, _, keyboard_events) = &mut harness(cx, false);
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         button_clicks.set(0);
         cx.update(|window, cx| {
@@ -448,7 +448,7 @@ mod tests {
 
     #[gpui::test]
     fn disabled_button_is_inert_and_blocks_parent_activation(cx: &mut TestAppContext) {
-        let (cx, button_clicks, parent_clicks, _) = harness(cx, true);
+        let (cx, button_clicks, parent_clicks, _) = &mut harness(cx, true);
 
         cx.simulate_click(point(px(10.), px(10.)), Modifiers::default());
         cx.update(|window, cx| window.focus_next(cx));
@@ -518,8 +518,8 @@ mod tests {
                 disabled: false,
                 activations: 0,
             });
-            let (_, cx) =
-                cx.add_window_view(|window, cx| crate::Root::new(controls.clone(), window, cx));
+            let (_, cx) = &mut cx
+                .add_window_view(|window, cx| crate::Root::new(controls.clone(), window, cx));
             cx.update(|window, cx| {
                 window.activate_window();
                 window.draw(cx).clear(cx);
@@ -600,7 +600,7 @@ mod tests {
         }
 
         let captured = Arc::new(Mutex::new((None, None)));
-        let (_, context) = cx.add_window_view({
+        let (_, context) = &mut cx.add_window_view({
             let captured = captured.clone();
             move |_, _| AlignmentProbe { captured }
         });
@@ -675,7 +675,7 @@ mod tests {
         }
 
         let text_color = Rc::new(Cell::new(None));
-        let (view, cx) = cx.add_window_view({
+        let (view, cx) = &mut cx.add_window_view({
             let text_color = text_color.clone();
             move |_, _| PointerProbe {
                 disabled: true,
@@ -796,7 +796,7 @@ mod tests {
 
         let captured: Captured = Arc::new(Mutex::new(None));
         let result = captured.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| A11yProbe { captured });
+        let (_, cx) = &mut cx.add_window_view(move |_, _| A11yProbe { captured });
         cx.update(|window, cx| {
             window.draw(cx).clear(cx);
         });

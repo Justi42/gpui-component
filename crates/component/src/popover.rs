@@ -611,7 +611,7 @@ mod tests {
     #[gpui::test]
     fn anchor_and_offset_position_the_surface_on_each_trigger_edge(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
-        let (view, window) = cx.add_window_view(|_, _| AnchorHarness {
+        let (view, window) = &mut cx.add_window_view(|_, _| AnchorHarness {
             anchor: Anchor::TopLeft,
             offset: None,
             origin: point(px(200.), px(200.)),
@@ -702,7 +702,7 @@ mod tests {
     #[gpui::test]
     fn trigger_style_is_applied_to_the_trigger_container(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
-        let (view, window) = cx.add_window_view(|_, _| TriggerStyleHarness { styled: false });
+        let (view, window) = &mut cx.add_window_view(|_, _| TriggerStyleHarness { styled: false });
         window.update(|window, cx| crate::test_redraw(window, cx));
         window.update(|window, cx| crate::test_redraw(window, cx));
         // Unstyled: the container wraps the 40px trigger, so the content's right
@@ -731,7 +731,7 @@ mod tests {
     #[gpui::test]
     fn arrow_reserves_space_without_changing_anchor_alignment(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
-        let (view, window) = cx.add_window_view(|_, _| AnchorHarness {
+        let (view, window) = &mut cx.add_window_view(|_, _| AnchorHarness {
             anchor: Anchor::TopLeft,
             offset: Some(px(12.)),
             origin: point(px(200.), px(8.)),
@@ -761,7 +761,7 @@ mod tests {
     #[gpui::test]
     fn anchor_does_not_flip_when_offset_or_arrow_is_enabled(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
-        let (_, window) = cx.add_window_view(|_, _| AnchorHarness {
+        let (_, window) = &mut cx.add_window_view(|_, _| AnchorHarness {
             anchor: Anchor::BottomCenter,
             offset: Some(px(12.)),
             origin: point(px(200.), px(8.)),
@@ -913,7 +913,7 @@ mod tests {
         });
 
         let changes = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let changes = changes.clone();
             move |_, _| PopoverHarness { changes }
         });
@@ -953,7 +953,7 @@ mod tests {
             cx.set_global(Theme::default());
             init(cx);
         });
-        let (_, cx) = cx.add_window_view(|_, _| DefaultOpenHarness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| DefaultOpenHarness);
         cx.update(|window, cx| crate::test_redraw(window, cx));
         cx.update(|window, cx| crate::test_redraw(window, cx));
         assert!(cx.debug_bounds("default-open-content").is_some());
@@ -999,7 +999,7 @@ mod tests {
             cx.set_global(Theme::default());
             init(cx);
         });
-        let (_, cx) = cx.add_window_view(|_, _| DefaultOpenNestedPopoverHarness);
+        let (_, cx) = &mut cx.add_window_view(|_, _| DefaultOpenNestedPopoverHarness);
         // One draw to capture the triggers, one to show the default-open content.
         cx.update(|window, cx| crate::test_redraw(window, cx));
         cx.update(|window, cx| crate::test_redraw(window, cx));
@@ -1052,14 +1052,13 @@ mod tests {
     #[gpui::test]
     fn the_enter_motion_starts_over_every_time_the_dropdown_opens(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
-        let executor = cx.executor();
-        let (view, window) = cx.add_window_view(|_, _| Harness { open: true });
+        let (view, window) = &mut cx.add_window_view(|_, _| Harness { open: true });
 
         window.update(|window, cx| crate::test_redraw(window, cx));
         let opening = window.debug_bounds("surface").unwrap().origin;
 
         // The animation runs on the test clock, so settling is stepped.
-        executor.advance_clock(DROPDOWN_ENTER_DURATION * 4);
+        window.advance_clock(DROPDOWN_ENTER_DURATION * 4);
         window.update(|window, cx| crate::test_redraw(window, cx));
         let settled = window.debug_bounds("surface").unwrap().origin;
 

@@ -163,6 +163,7 @@ fn unmark_reports_the_kept_preedit_as_one_change(cx: &mut TestAppContext) {
             handler.unmark_text(window, cx);
         });
         assert_eq!(after, 1);
+        cx.run_frame();
         cx.update_window(handle.into(), |_, window, _| {
             assert_eq!(window.find(id).value(), Some("slider"));
         })

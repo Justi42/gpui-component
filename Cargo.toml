@@ -125,6 +125,18 @@ web-time = "1"
 features = ["Wdk", "Wdk_System", "Wdk_System_SystemServices"]
 version = "0.62"
 
+# Keep the gpui rev in step with BabelShelf's Cargo.toml.
+[patch.crates-io]
+gpui = { git = "https://github.com/zed-industries/gpui", rev = "dae5f99965b8da7f845223060411f6ad9058de72" }
+gpui_platform = { git = "https://github.com/zed-industries/gpui", rev = "dae5f99965b8da7f845223060411f6ad9058de72" }
+gpui_platform_apple = { git = "https://github.com/zed-industries/gpui", rev = "dae5f99965b8da7f845223060411f6ad9058de72" }
+gpui_platform_web = { git = "https://github.com/zed-industries/gpui", rev = "dae5f99965b8da7f845223060411f6ad9058de72" }
+gpui_sum_tree = { git = "https://github.com/zed-industries/gpui", rev = "dae5f99965b8da7f845223060411f6ad9058de72" }
+gpui-pre-macros = { path = "stubs/gpui-pre-macros" }
+gpui-fast = { path = "stubs/gpui-fast" }
+gpui-fast-platform = { path = "stubs/gpui-fast-platform" }
+gpui-fast-web = { path = "stubs/gpui-fast-web" }
+
 [workspace.lints.clippy]
 almost_complete_range = "allow"
 arc_with_non_send_sync = "allow"

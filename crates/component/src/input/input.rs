@@ -1063,6 +1063,7 @@ mod tests {
     use super::*;
     use crate::ElementExt as _;
     use crate::input::AnyInputState;
+    use gpui::TestForegroundExecutorExt as _;
 
     #[test]
     fn content_types_map_to_accessibility_roles() {
@@ -1226,7 +1227,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let _ = cx.add_window_view(|window, cx| {
+        let _ = &mut cx.add_window_view(|window, cx| {
             let state = cx.new(|cx| InputState::new(window, cx));
 
             assert!(Input::new(&state).paste_handler.is_none());
@@ -1292,8 +1293,7 @@ mod tests {
         // A parse over its synchronous budget finishes in the background after a
         // debounce, so a loaded machine still compares settled candidates.
         let settle = |cx: &mut gpui::VisualTestContext| {
-            cx.executor()
-                .advance_clock(std::time::Duration::from_secs(1));
+            cx.advance_clock(std::time::Duration::from_secs(1));
             cx.run_until_parked();
         };
         settle(cx);
@@ -1419,7 +1419,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let _ = cx.add_window_view(|window, cx| {
+        let _ = &mut cx.add_window_view(|window, cx| {
             let state = cx.new(|cx| InputState::new(window, cx));
 
             assert!(Input::new(&state).token_hover_listener.is_none());
@@ -1474,7 +1474,7 @@ mod tests {
         cx.update(crate::init);
         let emitted = Rc::new(RefCell::new(None));
         let captured = emitted.clone();
-        let (probe, cx) = cx.add_window_view(move |window, cx| InputA11yProbe {
+        let (probe, cx) = &mut cx.add_window_view(move |window, cx| InputA11yProbe {
             state: cx.new(|cx| InputState::new(window, cx).default_value("initial")),
             emitted,
             disabled: false,
@@ -1553,7 +1553,7 @@ mod tests {
         cx.update(crate::init);
         let emitted = Rc::new(RefCell::new(Vec::new()));
         let captured = emitted.clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| InputA11yProbe {
+        let (_, cx) = &mut cx.add_window_view(move |window, cx| InputA11yProbe {
             states: std::array::from_fn(|_| cx.new(|cx| InputState::new(window, cx))),
             emitted,
         });
@@ -1772,7 +1772,7 @@ mod tests {
         }
 
         cx.update(crate::init);
-        let (probe, cx) = cx.add_window_view(|window, cx| {
+        let (probe, cx) = &mut cx.add_window_view(|window, cx| {
             Probe(cx.new(|cx| InputState::new(window, cx).default_value("quick select value")))
         });
         cx.update(|window, cx| {
@@ -1840,7 +1840,7 @@ mod tests {
         });
         for (text_color, expected) in [(None, foreground), (Some(gpui::red()), gpui::red())] {
             let color = Rc::new(std::cell::Cell::new(None));
-            let (_, cx) = cx.add_window_view({
+            let (_, cx) = &mut cx.add_window_view({
                 let color = color.clone();
                 move |window, cx| BareInput {
                     state: cx.new(|cx| InputState::new(window, cx)),
@@ -1906,7 +1906,7 @@ mod tests {
         cx.update(crate::init);
         let prefix_focus = cx.update(|cx| cx.focus_handle());
         let suffix_clicks = Rc::new(Cell::new(0usize));
-        let (view, cx) = cx.add_window_view({
+        let (view, cx) = &mut cx.add_window_view({
             let prefix_focus = prefix_focus.clone();
             let suffix_clicks = suffix_clicks.clone();
             move |window, cx| PaddingClickHarness {

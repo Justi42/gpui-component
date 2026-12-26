@@ -339,8 +339,8 @@ mod tests {
             }
         }
 
-        fn harness(cx: &mut TestAppContext) -> ([FocusHandle; 3], &mut VisualTestContext) {
-            let (state, cx) = cx.add_window_view(move |window, cx| {
+        fn harness(cx: &mut TestAppContext) -> ([FocusHandle; 3], VisualTestContext) {
+            let (state, cx) = &mut cx.add_window_view(move |window, cx| {
                 let items = [
                     cx.focus_handle().tab_stop(true),
                     cx.focus_handle().tab_stop(true),
@@ -353,7 +353,7 @@ mod tests {
             cx.update(|window, cx| {
                 window.draw(cx).clear(cx);
             });
-            (items, cx)
+            (items, cx.clone())
         }
 
         fn assert_focused(cx: &mut VisualTestContext, expected: &FocusHandle, label: &str) {
@@ -367,7 +367,7 @@ mod tests {
 
         #[gpui::test]
         fn arrow_keys_rove_focus_across_items(cx: &mut gpui::TestAppContext) {
-            let ([first, second, third], cx) = harness(cx);
+            let ([first, second, third], cx) = &mut harness(cx);
 
             cx.simulate_keystrokes("right");
             assert_focused(cx, &second, "second");
@@ -384,7 +384,7 @@ mod tests {
 
         #[gpui::test]
         fn arrow_keys_follow_global_rtl_direction(cx: &mut gpui::TestAppContext) {
-            let ([first, second, third], cx) = harness(cx);
+            let ([first, second, third], cx) = &mut harness(cx);
             cx.update(|_, cx| crate::LayoutDirection::Rtl.set_global(cx));
 
             // In RTL the next item sits to the left.
@@ -415,7 +415,7 @@ mod tests {
                 }
             }
 
-            let (state, cx) = cx.add_window_view(|window, cx| {
+            let (state, cx) = &mut cx.add_window_view(|window, cx| {
                 let items = [(); 3].map(|_| cx.focus_handle().tab_stop(true));
                 items[0].focus(window, cx);
                 Vertical(items)
@@ -465,7 +465,7 @@ mod tests {
                 }
             }
 
-            let (state, cx) = cx.add_window_view(|window, cx| {
+            let (state, cx) = &mut cx.add_window_view(|window, cx| {
                 let stop = |cx: &mut Context<BusyPage>| cx.focus_handle().tab_stop(true);
                 let page = BusyPage {
                     before: (0..STOPS).map(|_| stop(cx)).collect(),
@@ -511,7 +511,7 @@ mod tests {
                 }
             }
 
-            let (state, cx) = cx.add_window_view(|window, cx| {
+            let (state, cx) = &mut cx.add_window_view(|window, cx| {
                 let page = LargeToolbar {
                     outside: cx.focus_handle().tab_stop(true),
                     items: (0..ITEMS)
@@ -557,7 +557,7 @@ mod tests {
 
             // The tab order runs first, before, second, after, third: each page stop's
             // tab index puts it between two of the toolbar's items.
-            let (state, cx) = cx.add_window_view(|window, cx| {
+            let (state, cx) = &mut cx.add_window_view(|window, cx| {
                 let stop = |index, cx: &mut Context<InterleavedPage>| {
                     cx.focus_handle().tab_stop(true).tab_index(index)
                 };
@@ -605,7 +605,7 @@ mod tests {
 
             // The focused item is not a tab stop, so the walk never comes back to
             // it: only the page's own stops repeat.
-            let (state, cx) = cx.add_window_view(|window, cx| {
+            let (state, cx) = &mut cx.add_window_view(|window, cx| {
                 let page = Unreachable {
                     item: cx.focus_handle(),
                     outside: [
@@ -639,7 +639,7 @@ mod tests {
                 }
             }
 
-            let (state, cx) = cx.add_window_view(|window, cx| {
+            let (state, cx) = &mut cx.add_window_view(|window, cx| {
                 let item = cx.focus_handle().tab_stop(true);
                 item.focus(window, cx);
                 SingleHarness { item }
@@ -665,7 +665,7 @@ mod tests {
                 }
             }
 
-            let (_, cx) = cx.add_window_view(|window, cx| {
+            let (_, cx) = &mut cx.add_window_view(|window, cx| {
                 let item = cx.focus_handle().tab_stop(true);
                 item.focus(window, cx);
                 Labelled(item)
@@ -709,7 +709,7 @@ mod tests {
 
             let captured: Captured = Arc::new(Mutex::new(None));
             let result = captured.clone();
-            let (_, cx) = cx.add_window_view(move |_, _| Probe(captured));
+            let (_, cx) = &mut cx.add_window_view(move |_, _| Probe(captured));
             cx.update(|window, cx| window.draw(cx).clear(cx));
             let node = result.lock().unwrap().take().unwrap();
 
@@ -733,7 +733,7 @@ mod tests {
                 }
             }
 
-            let (state, cx) = cx.add_window_view(|window, cx| {
+            let (state, cx) = &mut cx.add_window_view(|window, cx| {
                 let items = [
                     cx.focus_handle().tab_stop(true),
                     cx.focus_handle().tab_stop(true),
@@ -771,7 +771,7 @@ mod tests {
                 }
             }
 
-            let (state, cx) = cx.add_window_view(|window, cx| {
+            let (state, cx) = &mut cx.add_window_view(|window, cx| {
                 let outside = cx.focus_handle().tab_stop(true);
                 outside.focus(window, cx);
                 ClickHarness {

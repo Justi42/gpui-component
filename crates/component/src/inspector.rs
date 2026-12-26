@@ -834,7 +834,7 @@ mod tests {
                 div().into_any_element()
             }));
         });
-        let (_, cx) = cx.add_window_view(|_, cx| Controls(cx.focus_handle().tab_stop(true)));
+        let (_, cx) = &mut cx.add_window_view(|_, cx| Controls(cx.focus_handle().tab_stop(true)));
         cx.simulate_resize(size(px(1000.), px(300.)));
         cx.simulate_accessibility_activation();
         cx.update(|window, cx| {

@@ -1123,7 +1123,7 @@ mod tests {
                     samples,
                 }
             });
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             Self {
                 window,
                 target,
@@ -1136,7 +1136,7 @@ mod tests {
             self.window
                 .update(cx, |_, window, _| window.refresh())
                 .unwrap();
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             *self.samples.borrow().last().unwrap()
         }
     }
@@ -1149,9 +1149,9 @@ mod tests {
         );
         assert_eq!(fixture.render(cx, 1.0).status, MotionStatus::Delayed);
 
-        cx.executor().advance_clock(Duration::from_millis(20));
+        cx.advance_clock(Duration::from_millis(20));
         assert_eq!(fixture.render(cx, 1.0).status, MotionStatus::Running);
-        cx.executor().advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         assert_eq!(fixture.render(cx, 1.0).status, MotionStatus::Finished);
     }
 
@@ -1173,9 +1173,9 @@ mod tests {
         let fixture =
             StatusFixture::open(cx, Transition::new(Duration::from_millis(100)).ease(|t| t));
         assert_eq!(fixture.render(cx, 1.0).value, 0.0);
-        cx.executor().advance_clock(Duration::from_millis(50));
+        cx.advance_clock(Duration::from_millis(50));
         assert_eq!(fixture.render(cx, 0.0).value, 0.5);
-        cx.executor().advance_clock(Duration::from_millis(25));
+        cx.advance_clock(Duration::from_millis(25));
         assert_eq!(fixture.render(cx, 0.0).value, 0.25);
     }
 
@@ -1184,17 +1184,17 @@ mod tests {
         let fixture =
             StatusFixture::open(cx, Transition::new(Duration::from_millis(1000)).ease(|t| t));
         fixture.render(cx, 1.0);
-        cx.executor().advance_clock(Duration::from_millis(400));
+        cx.advance_clock(Duration::from_millis(400));
         assert!((fixture.render(cx, 0.0).value - 0.4).abs() < 1e-6);
-        cx.executor().advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         assert!((fixture.render(cx, 1.0).value - 0.3).abs() < 1e-6);
-        cx.executor().advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         assert!((fixture.render(cx, 0.0).value - 0.4).abs() < 1e-6);
-        cx.executor().advance_clock(Duration::from_millis(401));
+        cx.advance_clock(Duration::from_millis(401));
         assert_eq!(fixture.render(cx, 0.0).status, MotionStatus::Finished);
         assert_eq!(fixture.render(cx, 0.0).value, 0.0);
         fixture.render(cx, 1.0);
-        cx.executor().advance_clock(Duration::from_millis(500));
+        cx.advance_clock(Duration::from_millis(500));
         assert!((fixture.render(cx, 1.0).value - 0.5).abs() < 1e-6);
     }
 
@@ -1207,10 +1207,10 @@ mod tests {
                 .ease(|t| t),
         );
         assert_eq!(fixture.render(cx, 1.0).value, 0.2);
-        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.advance_clock(Duration::from_millis(200));
         // At 0.4, reverse with duration 400ms and delay -80ms.
         assert!((fixture.render(cx, 0.0).value - 0.32).abs() < 1e-6);
-        cx.executor().advance_clock(Duration::from_millis(321));
+        cx.advance_clock(Duration::from_millis(321));
         assert_eq!(fixture.render(cx, 0.0).status, MotionStatus::Finished);
     }
 
@@ -1221,9 +1221,9 @@ mod tests {
             Transition::new(Duration::from_millis(1000)).ease(|t| if t < 0.5 { -t } else { t }),
         );
         fixture.render(cx, 1.0);
-        cx.executor().advance_clock(Duration::from_millis(250));
+        cx.advance_clock(Duration::from_millis(250));
         assert_eq!(fixture.render(cx, 0.0).status, MotionStatus::Running);
-        cx.executor().advance_clock(Duration::from_millis(250));
+        cx.advance_clock(Duration::from_millis(250));
         assert_eq!(fixture.render(cx, 0.0).status, MotionStatus::Finished);
     }
 
@@ -1232,11 +1232,11 @@ mod tests {
         let fixture =
             StatusFixture::open(cx, Transition::new(Duration::from_millis(1000)).ease(|t| t));
         fixture.render(cx, 1.0);
-        cx.executor().advance_clock(Duration::from_millis(400));
+        cx.advance_clock(Duration::from_millis(400));
         fixture.render(cx, 0.0);
-        cx.executor().advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         fixture.render(cx, 2.0);
-        cx.executor().advance_clock(Duration::from_millis(500));
+        cx.advance_clock(Duration::from_millis(500));
         assert!((fixture.render(cx, 2.0).value - 1.15).abs() < 1e-6);
     }
 
@@ -1245,7 +1245,7 @@ mod tests {
         let fixture =
             StatusFixture::open(cx, Transition::new(Duration::from_millis(1000)).ease(|t| t));
         fixture.render(cx, 1.0);
-        cx.executor().advance_clock(Duration::from_millis(400));
+        cx.advance_clock(Duration::from_millis(400));
         fixture
             .window
             .update(cx, |view, _, _| {
@@ -1268,11 +1268,11 @@ mod tests {
                 .ease(|t| t),
         );
         fixture.render(cx, 1.0);
-        cx.executor().advance_clock(Duration::from_millis(600));
+        cx.advance_clock(Duration::from_millis(600));
         assert!((fixture.render(cx, 0.0).value - 0.4).abs() < 1e-6);
-        cx.executor().advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         assert_eq!(fixture.render(cx, 0.0).status, MotionStatus::Delayed);
-        cx.executor().advance_clock(Duration::from_millis(501));
+        cx.advance_clock(Duration::from_millis(501));
         assert_eq!(fixture.render(cx, 0.0).status, MotionStatus::Finished);
     }
 
@@ -1285,14 +1285,14 @@ mod tests {
                 .reduced_motion(ReducedMotion::Continue),
         );
         fixture.render(cx, 1.0);
-        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.advance_clock(Duration::from_millis(200));
         cx.update(|cx| cx.set_reduce_motion(true));
         assert!((fixture.render(cx, 1.0).value - 0.2).abs() < 1e-6);
         cx.update(|cx| assert!(cx.reduce_motion()));
-        cx.executor().advance_clock(Duration::from_millis(800));
+        cx.advance_clock(Duration::from_millis(800));
         assert_eq!(fixture.render(cx, 1.0).status, MotionStatus::Finished);
         fixture.render(cx, 0.0);
-        cx.executor().advance_clock(Duration::from_millis(500));
+        cx.advance_clock(Duration::from_millis(500));
         assert!((fixture.render(cx, 0.0).value - 0.5).abs() < 1e-6);
         cx.update(|cx| cx.set_reduce_motion(false));
         assert!((fixture.render(cx, 0.0).value - 0.5).abs() < 1e-6);
@@ -1308,7 +1308,7 @@ mod tests {
                 .reduced_motion(ReducedMotion::Continue),
         );
         fixture.render(cx, 1.0);
-        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.advance_clock(Duration::from_millis(200));
         fixture
             .window
             .update(cx, |view, _, _| {
@@ -1323,7 +1323,7 @@ mod tests {
             })
             .unwrap();
         assert_eq!(fixture.render(cx, 0.0).value, 1.0);
-        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.advance_clock(Duration::from_millis(200));
         assert!((fixture.render(cx, 0.0).value - 0.8).abs() < 1e-6);
         fixture
             .window
@@ -1374,14 +1374,14 @@ mod tests {
                 .delay(SignedDuration::negative(Duration::from_millis(10))),
         ] {
             let samples = Rc::new(RefCell::new(Vec::new()));
-            let (view, cx) = cx.add_window_view(|_, _| PairView {
+            let (view, cx) = &mut cx.add_window_view(|_, _| PairView {
                 target: 0.,
                 policy,
                 state: TransitionState::default(),
                 samples: samples.clone(),
             });
             for (millis, target) in [(0, 1.), (40, 1.), (0, 0.), (20, 0.), (0, 1.), (100, 1.)] {
-                cx.executor().advance_clock(Duration::from_millis(millis));
+                cx.advance_clock(Duration::from_millis(millis));
                 cx.update(|window, cx| {
                     view.update(cx, |view, _| view.target = target);
                     window.refresh();
@@ -1426,7 +1426,7 @@ mod tests {
     }
 
     impl Persistent {
-        fn open(cx: &mut TestAppContext, policy: Transition) -> (Self, &mut VisualTestContext) {
+        fn open(cx: &mut TestAppContext, policy: Transition) -> (Self, VisualTestContext) {
             let sampled = Rc::new(Cell::new(None));
             let (view, cx) = cx.add_window_view(|_, _| PersistentTransitionView {
                 state: TransitionState::default(),
@@ -1458,7 +1458,7 @@ mod tests {
 
     #[gpui::test]
     fn transition_state_requests_frames_only_while_delayed_or_running(cx: &mut TestAppContext) {
-        let (fixture, cx) = Persistent::open(
+        let (fixture, cx) = &mut Persistent::open(
             cx,
             Transition::new(Duration::from_millis(100)).delay(Duration::from_millis(20)),
         );
@@ -1470,12 +1470,12 @@ mod tests {
         assert_eq!(delayed.unwrap().status, MotionStatus::Delayed);
         assert!(frames > 0, "a delayed transition requests the next frame");
 
-        cx.executor().advance_clock(Duration::from_millis(70));
+        cx.advance_clock(Duration::from_millis(70));
         let (running, frames) = fixture.draw(cx, |_| {});
         assert_eq!(running.unwrap().status, MotionStatus::Running);
         assert!(frames > 0, "a running transition requests the next frame");
 
-        cx.executor().advance_clock(Duration::from_millis(50));
+        cx.advance_clock(Duration::from_millis(50));
         let (finished, frames) = fixture.draw(cx, |_| {});
         assert_eq!(finished.unwrap().status, MotionStatus::Finished);
         assert_eq!(frames, 0, "a settled transition requests no frame");
@@ -1483,12 +1483,12 @@ mod tests {
 
     #[gpui::test]
     fn transition_state_survives_unmount_and_reverses_on_remount(cx: &mut TestAppContext) {
-        let (fixture, cx) = Persistent::open(
+        let (fixture, cx) = &mut Persistent::open(
             cx,
             Transition::new(Duration::from_millis(100)).easing(Easing::Linear),
         );
         fixture.draw(cx, |view| view.target = 1.);
-        cx.executor().advance_clock(Duration::from_millis(40));
+        cx.advance_clock(Duration::from_millis(40));
         let (sample, _) = fixture.draw(cx, |_| {});
         assert!((sample.unwrap().value - 0.4).abs() < 0.00001);
 
@@ -1498,7 +1498,7 @@ mod tests {
 
         // The target changes while the element is not rendered; the clock keeps
         // the forward transition, and the reversal starts at the next sample.
-        cx.executor().advance_clock(Duration::from_millis(30));
+        cx.advance_clock(Duration::from_millis(30));
         fixture.draw(cx, |view| view.target = 0.);
         let (sample, frames) = fixture.draw(cx, |view| view.mounted = true);
         let sample = sample.unwrap();
@@ -1506,13 +1506,13 @@ mod tests {
         assert!((sample.value - 0.7).abs() < 0.00001);
         assert!(frames > 0);
 
-        cx.executor().advance_clock(Duration::from_millis(35));
+        cx.advance_clock(Duration::from_millis(35));
         let (sample, _) = fixture.draw(cx, |_| {});
         assert!(
             (sample.unwrap().value - 0.35).abs() < 0.00001,
             "the 70ms shortened reversal continues after remount"
         );
-        cx.executor().advance_clock(Duration::from_millis(35));
+        cx.advance_clock(Duration::from_millis(35));
         let (sample, frames) = fixture.draw(cx, |_| {});
         assert_eq!(
             sample.unwrap(),
@@ -1559,26 +1559,26 @@ mod tests {
                 samples,
             }
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(samples.borrow().last().unwrap().value, 0.0);
         assert_eq!(
             samples.borrow().last().unwrap().status,
             MotionStatus::Running
         );
 
-        cx.executor().advance_clock(Duration::from_millis(50));
+        cx.advance_clock(Duration::from_millis(50));
         assert_eq!(
             window
                 .update(cx, |_, window, cx| window.simulate_next_frame(cx))
                 .unwrap(),
             1
         );
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(samples.borrow().last().unwrap().value, 5.0);
 
-        cx.executor().advance_clock(Duration::from_millis(50));
+        cx.advance_clock(Duration::from_millis(50));
         window.update(cx, |_, window, _| window.refresh()).unwrap();
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(
             samples.borrow().last().unwrap().status,
             MotionStatus::Finished
@@ -1586,7 +1586,7 @@ mod tests {
         window
             .update(cx, |_, window, cx| window.simulate_next_frame(cx))
             .unwrap();
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(
             window
                 .update(cx, |_, window, cx| window.simulate_next_frame(cx))
@@ -1643,7 +1643,7 @@ mod tests {
                     samples,
                 }
             });
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             Self {
                 window,
                 present,
@@ -1656,7 +1656,7 @@ mod tests {
             self.window
                 .update(cx, |_, window, _| window.refresh())
                 .unwrap();
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             *self.samples.borrow().last().unwrap()
         }
     }
@@ -1669,7 +1669,7 @@ mod tests {
         assert_eq!(entering.progress, 0.0);
         assert!(entering.should_render());
 
-        cx.executor().advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         let present = fixture.render(cx, true);
         assert_eq!(present.phase, PresencePhase::Present);
         assert_eq!(present.progress, 1.0);
@@ -1679,7 +1679,7 @@ mod tests {
         assert_eq!(exiting.progress, 1.0);
         assert!(exiting.should_render());
 
-        cx.executor().advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         let absent = fixture.render(cx, false);
         assert_eq!(absent.phase, PresencePhase::Absent);
         assert_eq!(absent.progress, 0.0);
@@ -1689,10 +1689,10 @@ mod tests {
     #[gpui::test]
     fn presence_reentry_reverses_from_the_exit_sample(cx: &mut TestAppContext) {
         let fixture = PresenceFixture::open(cx, true);
-        cx.executor().advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         fixture.render(cx, true);
         fixture.render(cx, false);
-        cx.executor().advance_clock(Duration::from_millis(40));
+        cx.advance_clock(Duration::from_millis(40));
         let reentering = fixture.render(cx, true);
 
         assert_eq!(reentering.phase, PresencePhase::Entering);
@@ -1709,7 +1709,7 @@ mod tests {
             Transition::new(Duration::from_millis(100)).ease(|t| if t < 0.5 { -t } else { t }),
         );
 
-        cx.executor().advance_clock(Duration::from_millis(25));
+        cx.advance_clock(Duration::from_millis(25));
         assert_eq!(fixture.render(cx, true).progress, -0.25);
 
         // Reversing from a negative sample retraces the quarter it travelled
@@ -1719,10 +1719,10 @@ mod tests {
         assert_eq!(exiting.phase, PresencePhase::Exiting);
         assert_eq!(exiting.progress, -0.25);
 
-        cx.executor().advance_clock(Duration::from_millis(12));
+        cx.advance_clock(Duration::from_millis(12));
         assert_eq!(fixture.render(cx, false).phase, PresencePhase::Exiting);
 
-        cx.executor().advance_clock(Duration::from_millis(13));
+        cx.advance_clock(Duration::from_millis(13));
         assert_eq!(fixture.render(cx, false).phase, PresencePhase::Absent);
     }
 
@@ -1800,7 +1800,7 @@ mod tests {
                 let samples = samples.clone();
                 move |_, _| SequenceView { steps, samples }
             });
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             Self {
                 window,
                 steps,
@@ -1820,12 +1820,12 @@ mod tests {
             self.window
                 .update(cx, |_, window, _| window.refresh())
                 .unwrap();
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             self.last()
         }
 
         fn advance(&self, cx: &mut TestAppContext, millis: u64) -> SequenceSample<f32> {
-            cx.executor().advance_clock(Duration::from_millis(millis));
+            cx.advance_clock(Duration::from_millis(millis));
             self.render(cx)
         }
 
@@ -1907,11 +1907,11 @@ mod tests {
             ],
         );
         assert_eq!(fixture.pending_frame(cx), 1);
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
-        cx.executor().advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         assert_eq!(fixture.pending_frame(cx), 1);
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(fixture.last().status(), MotionStatus::Running);
         assert!(
             fixture
@@ -1924,7 +1924,7 @@ mod tests {
 
         assert_sample(fixture.advance(cx, 100), 20.0, 1, MotionStatus::Finished);
         fixture.pending_frame(cx);
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(fixture.pending_frame(cx), 0);
         assert_sample(fixture.advance(cx, 1_000), 20.0, 1, MotionStatus::Finished);
     }
@@ -2028,12 +2028,12 @@ mod tests {
             let samples = samples.clone();
             move |_, _| SingleStepView { armed, samples }
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         armed.set(true);
         for millis in [0, 10, 30, 70, 120] {
-            cx.executor().advance_clock(Duration::from_millis(millis));
+            cx.advance_clock(Duration::from_millis(millis));
             window.update(cx, |_, window, _| window.refresh()).unwrap();
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             let (sequence, plain) = *samples.borrow().last().unwrap();
             assert_eq!(*sequence.value(), plain.value, "value after {millis} ms");
             assert_eq!(sequence.status(), plain.status, "status after {millis} ms");
@@ -2128,7 +2128,7 @@ mod tests {
                     samples,
                 }
             });
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             Self {
                 window,
                 target,
@@ -2141,7 +2141,7 @@ mod tests {
             self.window
                 .update(cx, |_, window, _| window.refresh())
                 .unwrap();
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             *self.samples.borrow().last().unwrap()
         }
 
@@ -2164,7 +2164,7 @@ mod tests {
         let fixture = Fixture::open(cx, duration);
         assert_eq!(fixture.render(cx, 10.0), 0.0);
 
-        cx.executor().advance_clock(Duration::from_millis(50));
+        cx.advance_clock(Duration::from_millis(50));
         assert_eq!(fixture.render(cx, 10.0), 5.0);
     }
 
@@ -2174,9 +2174,9 @@ mod tests {
         let fixture = Fixture::open(cx, duration);
         assert_eq!(fixture.render(cx, 10.0), 0.0);
 
-        cx.executor().advance_clock(Duration::from_millis(50));
+        cx.advance_clock(Duration::from_millis(50));
         assert_eq!(fixture.pending_frame(cx), 1);
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         assert_eq!(*fixture.samples.borrow().last().unwrap(), 5.0);
     }
@@ -2187,9 +2187,9 @@ mod tests {
         let fixture = Fixture::open(cx, duration);
         assert_eq!(fixture.render(cx, 10.0), 0.0);
 
-        cx.executor().advance_clock(Duration::from_millis(50));
+        cx.advance_clock(Duration::from_millis(50));
         assert_eq!(fixture.render(cx, 0.0), 5.0);
-        cx.executor().advance_clock(Duration::from_millis(25));
+        cx.advance_clock(Duration::from_millis(25));
         assert_eq!(fixture.render(cx, 0.0), 2.5);
     }
 
@@ -2202,21 +2202,21 @@ mod tests {
             let samples = samples.clone();
             move |_, _| DelayedView { target, samples }
         });
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
 
         target.set(10.0);
         window.update(cx, |_, window, _| window.refresh()).unwrap();
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(*samples.borrow().last().unwrap(), 0.0);
 
-        cx.executor().advance_clock(Duration::from_millis(50));
+        cx.advance_clock(Duration::from_millis(50));
         window.update(cx, |_, window, _| window.refresh()).unwrap();
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(*samples.borrow().last().unwrap(), 0.0);
 
-        cx.executor().advance_clock(Duration::from_millis(50));
+        cx.advance_clock(Duration::from_millis(50));
         window.update(cx, |_, window, _| window.refresh()).unwrap();
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(*samples.borrow().last().unwrap(), 5.0);
     }
 
@@ -2227,10 +2227,10 @@ mod tests {
         fixture.render(cx, 1.0);
         assert_eq!(fixture.pending_frame(cx), 1);
 
-        cx.executor().advance_clock(duration);
+        cx.advance_clock(duration);
         assert_eq!(fixture.render(cx, 1.0), 1.0);
         fixture.pending_frame(cx);
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(fixture.pending_frame(cx), 0);
     }
 
@@ -2288,7 +2288,7 @@ mod tests {
                     samples,
                 }
             });
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             Self {
                 window,
                 target,
@@ -2302,12 +2302,12 @@ mod tests {
             self.window
                 .update(cx, |_, window, _| window.refresh())
                 .unwrap();
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             *self.samples.borrow().last().unwrap()
         }
 
         fn advance(&self, cx: &mut TestAppContext, millis: u64, target: f32) -> f32 {
-            cx.executor().advance_clock(Duration::from_millis(millis));
+            cx.advance_clock(Duration::from_millis(millis));
             self.render(cx, target)
         }
 
@@ -2384,7 +2384,7 @@ mod tests {
 
         assert_eq!(fixture.advance(cx, 2_000, 1.0), 1.0);
         fixture.pending_frame(cx);
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert_eq!(fixture.pending_frame(cx), 0);
     }
 

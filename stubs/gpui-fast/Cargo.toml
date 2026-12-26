@@ -1,0 +1,16 @@
+# gpui main and gpui-fast both declare `links = "gpui"`, so they can't share a lockfile.
+[package]
+name = "gpui-fast"
+version = "0.1.24"
+edition = "2024"
+publish = false
+
+[lib]
+path = "../empty.rs"
+
+[features]
+bench-support = []
+hot-reload = []
+inspector = []
+profiler = []
+test-support = []

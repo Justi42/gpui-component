@@ -877,7 +877,7 @@ mod tests {
     fn the_outgoing_view_is_dropped_once_its_exit_has_run(cx: &mut TestAppContext) {
         let stack = cx.new(|_| NavStackState::new());
         let (root, second) = (page(cx), page(cx));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let stack = stack.clone();
             move |_, _| Host { stack }
         });
@@ -888,11 +888,11 @@ mod tests {
         cx.update(|window, cx| window.draw(cx).clear(cx));
         assert!(stack.read_with(cx, |stack, _| stack.transit.is_some()));
 
-        cx.executor().advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         assert!(stack.read_with(cx, |stack, _| stack.transit.is_some()));
 
-        cx.executor().advance_clock(Duration::from_millis(150));
+        cx.advance_clock(Duration::from_millis(150));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         assert!(stack.read_with(cx, |stack, _| stack.transit.is_none()));
 
@@ -913,7 +913,7 @@ mod tests {
     fn pushing_a_view_over_itself_still_finishes_the_change(cx: &mut TestAppContext) {
         let stack = cx.new(|_| NavStackState::new());
         let root = page(cx);
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let stack = stack.clone();
             move |_, _| Host { stack }
         });
@@ -926,11 +926,11 @@ mod tests {
         cx.update(|window, cx| window.draw(cx).clear(cx));
         assert!(stack.read_with(cx, |stack, _| stack.transit.is_some()));
 
-        cx.executor().advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         assert!(stack.read_with(cx, |stack, _| stack.transit.is_some()));
 
-        cx.executor().advance_clock(Duration::from_millis(150));
+        cx.advance_clock(Duration::from_millis(150));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         assert!(
             stack.read_with(cx, |stack, _| stack.transit.is_none()),
@@ -945,7 +945,7 @@ mod tests {
     fn replacing_a_view_with_itself_does_not_start_a_change(cx: &mut TestAppContext) {
         let stack = cx.new(|_| NavStackState::new());
         let root = page(cx);
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let stack = stack.clone();
             move |_, _| Host { stack }
         });
@@ -956,7 +956,7 @@ mod tests {
         stack.update(cx, |stack, cx| stack.replace(root, NavMotion::Animated, cx));
 
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        cx.executor().advance_clock(Duration::from_millis(250));
+        cx.advance_clock(Duration::from_millis(250));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         assert!(
             stack.read_with(cx, |stack, _| stack.transit.is_none()),
@@ -968,7 +968,7 @@ mod tests {
     fn a_page_covered_before_it_is_drawn_is_dropped_at_once(cx: &mut TestAppContext) {
         let stack = cx.new(|_| NavStackState::new());
         let (root, second) = (page(cx), page(cx));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let stack = stack.clone();
             move |_, _| Host { stack }
         });
@@ -1014,7 +1014,7 @@ mod tests {
                 stack.push(view.clone(), NavMotion::Immediate, cx)
             });
         }
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let stack = stack.clone();
             move |_, _| Host { stack }
         });
@@ -1025,7 +1025,7 @@ mod tests {
         cx.update(|window, cx| window.draw(cx).clear(cx));
         assert!(stack.read_with(cx, |stack, _| stack.transit.is_some()));
 
-        cx.executor().advance_clock(Duration::from_millis(250));
+        cx.advance_clock(Duration::from_millis(250));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         assert!(
             stack.read_with(cx, |stack, _| stack.transit.is_none()),
@@ -1069,7 +1069,7 @@ mod tests {
         let stack = cx.new(|_| NavStackState::new());
         let (root, first, second) = (page(cx), page(cx), page(cx));
         let pages = Rc::new(RefCell::new(Vec::new()));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let stack = stack.clone();
             let pages = pages.clone();
             move |_, _| Recording { stack, pages }
@@ -1079,7 +1079,7 @@ mod tests {
         draw(cx, &pages);
         stack.update(cx, |stack, cx| stack.push(first, NavMotion::Animated, cx));
         draw(cx, &pages);
-        cx.executor().advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         draw(cx, &pages);
 
         // Interrupt the push halfway through.
@@ -1096,14 +1096,14 @@ mod tests {
 
         // The outgoing page's shortened exit is over, but the entering page
         // is only halfway through its entrance.
-        cx.executor().advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         draw(cx, &pages);
         assert!(
             stack.read_with(cx, |stack, _| stack.transit.is_some()),
             "the change ended before the page it brought in finished"
         );
 
-        cx.executor().advance_clock(Duration::from_millis(100));
+        cx.advance_clock(Duration::from_millis(100));
         draw(cx, &pages);
         assert!(stack.read_with(cx, |stack, _| stack.transit.is_none()));
     }

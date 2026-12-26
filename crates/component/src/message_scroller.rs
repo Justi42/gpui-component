@@ -836,7 +836,7 @@ mod tests {
     fn test_logical_scroll_top_reports_the_row_at_the_top(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
         let state = cx.new(|cx| MessageScrollerState::new(30, cx));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             move |_, _| ScrollerHarness { state }
         });
@@ -879,7 +879,7 @@ mod tests {
     fn test_scroll_to_offset_restores_a_saved_position(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
         let state = cx.new(|cx| MessageScrollerState::new(30, cx));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             move |_, _| ScrollerHarness { state }
         });
@@ -950,7 +950,7 @@ mod tests {
     ) -> Pixels {
         let state = cx.new(|cx| MessageScrollerState::new(rows, cx).with_alignment(alignment));
         let painted = std::rc::Rc::<std::cell::RefCell<Vec<_>>>::default();
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             let painted = painted.clone();
             move |_, _| PaintedRowsHarness { state, painted }
@@ -997,7 +997,7 @@ mod tests {
         cx.update(crate::init);
         let state =
             cx.new(|cx| MessageScrollerState::new(30, cx).with_alignment(ListAlignment::Bottom));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             move |_, _| ScrollerHarness { state }
         });
@@ -1057,7 +1057,7 @@ mod tests {
             .new(|cx| MessageScrollerState::new(ROWS, cx).with_uniform_item_height(px(ROW_HEIGHT)));
         let plain = cx.new(|cx| MessageScrollerState::new(ROWS, cx));
         let max_offset = |state: Entity<MessageScrollerState>, cx: &mut gpui::TestAppContext| {
-            let (_, cx) = cx.add_window_view({
+            let (_, cx) = &mut cx.add_window_view({
                 let state = state.clone();
                 move |_, _| ScrollerHarness { state }
             });
@@ -1096,7 +1096,7 @@ mod tests {
     fn hinted(
         rows: usize,
         cx: &mut gpui::TestAppContext,
-    ) -> (Entity<MessageScrollerState>, &mut gpui::VisualTestContext) {
+    ) -> (Entity<MessageScrollerState>, gpui::VisualTestContext) {
         hinted_with(rows, ListAlignment::Top, cx)
     }
 
@@ -1105,14 +1105,14 @@ mod tests {
         rows: usize,
         alignment: ListAlignment,
         cx: &mut gpui::TestAppContext,
-    ) -> (Entity<MessageScrollerState>, &mut gpui::VisualTestContext) {
+    ) -> (Entity<MessageScrollerState>, gpui::VisualTestContext) {
         cx.update(crate::init);
         let state = cx.new(|cx| {
             MessageScrollerState::new(rows, cx)
                 .with_uniform_item_height(px(40.))
                 .with_alignment(alignment)
         });
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             move |_, _| ScrollerHarness { state }
         });
@@ -1120,7 +1120,7 @@ mod tests {
             draw(cx);
         }
         cx.update(|_, cx| assert!(!state.read(cx).uniform_item_height_pending));
-        (state, cx)
+        (state, cx.clone())
     }
 
     fn draw(cx: &mut gpui::VisualTestContext) {
@@ -1142,7 +1142,7 @@ mod tests {
     #[gpui::test]
     fn rows_put_in_take_the_uniform_item_height(cx: &mut gpui::TestAppContext) {
         const ROWS: usize = 500;
-        let (state, cx) = hinted(100, cx);
+        let (state, cx) = &mut hinted(100, cx);
 
         let before = max_offset(&state, cx);
         cx.update(|_, cx| state.update(cx, |state, cx| assert!(state.prepend(ROWS, cx))));
@@ -1201,7 +1201,7 @@ mod tests {
     /// checked.
     #[gpui::test]
     fn a_splice_in_place_or_at_the_followed_tail_hands_over_no_hint(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = hinted(100, cx);
+        let (state, cx) = &mut hinted(100, cx);
         let update = |cx: &mut gpui::VisualTestContext,
                       f: &dyn Fn(&mut MessageScrollerState, &mut Context<MessageScrollerState>)| {
             cx.update(|_, cx| state.update(cx, |state, cx| f(state, cx)));
@@ -1273,7 +1273,7 @@ mod tests {
     ) {
         const ROWS: usize = 500;
         for rows in [100, 2] {
-            let (state, cx) = hinted_with(rows, ListAlignment::Bottom, cx);
+            let (state, cx) = &mut hinted_with(rows, ListAlignment::Bottom, cx);
             // Three rows above the end, or at the start of a shorter list:
             // the row put in and the rows after it take at most 160px at the
             // hint, in a 400px view.
@@ -1300,15 +1300,12 @@ mod tests {
                 }
             });
             if rows > 10 {
-                // The state hands the row put in no hint. GPUI Fast gives it the
-                // list's uniform height, so the list knows at once that it is
-                // still at its end; the default backend leaves it with no
-                // height until it is laid out, so the list cannot yet tell.
-                let at_end = cfg!(feature = "gpui-fast").then_some(true);
+                // The state hands the row put in no hint. The list gives it its
+                // uniform height, so it knows at once that it is still at its end.
                 cx.update(|_, cx| {
                     state.update(cx, |state, cx| {
                         assert!(state.splice(in_view..in_view, 1, cx));
-                        assert_eq!(state.list_state.is_scrolled_to_end(), at_end);
+                        assert_eq!(state.list_state.is_scrolled_to_end(), Some(true));
                     })
                 });
                 draw(cx);
@@ -1329,7 +1326,7 @@ mod tests {
     /// the tail followed.
     #[gpui::test]
     fn a_hinted_splice_keeps_the_reader_in_place(cx: &mut gpui::TestAppContext) {
-        let (state, cx) = hinted(100, cx);
+        let (state, cx) = &mut hinted(100, cx);
 
         cx.update(|_, cx| state.update(cx, |state, cx| assert!(state.scroll_to_item(50, cx))));
         draw(cx);
@@ -1357,7 +1354,7 @@ mod tests {
     fn the_scrollbar_drag_range_reaches_the_end_of_the_content(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
         let state = cx.new(|cx| MessageScrollerState::new(10, cx));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             move |_, _| ScrollerHarness { state }
         });
@@ -1428,7 +1425,7 @@ mod tests {
         let extent = |cx: &mut gpui::TestAppContext,
                       state: Entity<MessageScrollerState>,
                       list_style: StyleRefinement| {
-            let (_, context) = cx.add_window_view({
+            let (_, context) = &mut cx.add_window_view({
                 let state = state.clone();
                 move |_, _| PaddedScrollerHarness { state, list_style }
             });
@@ -1536,7 +1533,7 @@ mod tests {
     fn a_new_transcript_shows_its_bottom_fade_from_the_first_frame(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
         let state = cx.update(|cx| opened_at(Some(100), cx));
-        let (view, cx) = cx.add_window_view(move |_, _| FadeHarness { state });
+        let (view, cx) = &mut cx.add_window_view(move |_, _| FadeHarness { state });
         draw_once(cx);
         assert!(fade_shown(cx), "the fade shows in the first frame");
         draw_once(cx);
@@ -1568,7 +1565,7 @@ mod tests {
     fn the_bottom_fade_goes_at_the_end(cx: &mut gpui::TestAppContext) {
         cx.update(crate::init);
         let state = cx.update(|cx| opened_at(Some(100), cx));
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             move |_, _| FadeHarness { state }
         });
@@ -1579,7 +1576,7 @@ mod tests {
         for _ in 0..30 {
             cx.run_until_parked();
             draw_once(cx);
-            cx.executor().advance_clock(Duration::from_millis(20));
+            cx.advance_clock(Duration::from_millis(20));
         }
         assert!(!fade_shown(cx));
     }
@@ -1599,7 +1596,7 @@ mod tests {
             let state = state.clone();
             move |cx| cx.observe(&state, move |_, _| notified.set(notified.get() + 1))
         });
-        let (_, cx) = cx.add_window_view({
+        let (_, cx) = &mut cx.add_window_view({
             let state = state.clone();
             move |_, _| ScrollerHarness { state }
         });
